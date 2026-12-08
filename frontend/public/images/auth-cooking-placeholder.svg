@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" fill="none" role="img" aria-label="Placeholder ilustrasi grocery dan smart cooking BudgetIN">
+  <defs>
+    <linearGradient id="darkCardBg" x1="0" y1="0" x2="480" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E1E22" />
+      <stop offset="100%" stop-color="#141417" />
+    </linearGradient>
+    <linearGradient id="orangeGlow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F95B1A" />
+      <stop offset="100%" stop-color="#FB8449" />
+    </linearGradient>
+  </defs>
+
+  <!-- Main dark placeholder frame -->
+  <rect x="4" y="4" width="472" height="352" rx="22" fill="url(#darkCardBg)" stroke="#F95B1A" stroke-opacity="0.35" stroke-width="1.5" />
+
+  <!-- Subtle background radial shapes -->
+  <circle cx="390" cy="82" r="54" fill="#F95B1A" opacity="0.12" />
+  <circle cx="96" cy="274" r="46" fill="#F95B1A" opacity="0.09" />
+
+  <!-- Grocery bag & pot minimal illustration -->
+  <rect x="136" y="76" width="208" height="162" rx="18" fill="#232329" stroke="#32323B" stroke-width="1.5" />
+
+  <!-- Pot body -->
+  <path d="M188 158H292V188C292 201.255 281.255 212 268 212H212C198.745 212 188 201.255 188 188V158Z" fill="url(#orangeGlow)" />
+  <rect x="176" y="152" width="128" height="10" rx="5" fill="#F4F4F5" />
+  <rect x="224" y="142" width="32" height="7" rx="3.5" fill="#F95B1A" />
+
+  <!-- Steam lines -->
+  <path d="M214 132C214 124 220 124 220 116" stroke="#FDBA9A" stroke-width="3" stroke-linecap="round" />
+  <path d="M240 128C240 120 246 120 246 112" stroke="#FDBA9A" stroke-width="3" stroke-linecap="round" />
+  <path d="M266 132C266 124 272 124 272 116" stroke="#FDBA9A" stroke-width="3" stroke-linecap="round" />
+
+  <!-- Ingredient dots -->
+  <circle cx="164" cy="112" r="7" fill="#22C55E" opacity="0.85" />
+  <circle cx="314" cy="116" r="6" fill="#FACC15" opacity="0.85" />
+  <circle cx="316" cy="204" r="5" fill="#EF4444" opacity="0.85" />
+
+  <!-- Label pill -->
+  <rect x="116" y="266" width="248" height="40" rx="12" fill="#232329" stroke="#32323B" stroke-width="1.2" />
+  <text x="240" y="284" text-anchor="middle" fill="#F4F4F5" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5" font-weight="600">
+    ILUSTRASI GROCERY &amp; SMART COOKING
+  </text>
+  <text x="240" y="299" text-anchor="middle" fill="#A1A1AA" font-family="ui-sans-serif, system-ui, sans-serif" font-size="10">
+    Dummy Placeholder Asset (1:1 / 4:3)
+  </text>
+</svg>
