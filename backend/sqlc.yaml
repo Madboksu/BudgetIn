@@ -49,3 +49,23 @@ sql:
         out: "internal/concepts/priceobservation/db"
         sql_package: "pgx/v5"
         emit_json_tags: true
+
+  - engine: "postgresql"
+    queries: "internal/concepts/recipe/queries.sql"
+    schema: "migrations"
+    gen:
+      go:
+        package: "db"
+        out: "internal/concepts/recipe/db"
+        sql_package: "pgx/v5"
+        emit_json_tags: true
+
+  - engine: "postgresql"
+    queries: "internal/concepts/category/queries.sql"
+    schema: "migrations"
+    gen:
+      go:
+        package: "db"
+        out: "internal/concepts/category/db"
+        sql_package: "pgx/v5"
+        emit_json_tags: true

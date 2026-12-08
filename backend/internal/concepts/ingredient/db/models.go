@@ -50,6 +50,8 @@ type Recipe struct {
 	ImageUrl         pgtype.Text      `json:"image_url"`
 	CreatedAt        pgtype.Timestamp `json:"created_at"`
 	UpdatedAt        pgtype.Timestamp `json:"updated_at"`
+	CookTimeMinutes  int32            `json:"cook_time_minutes"`
+	Steps            pgtype.Text      `json:"steps"`
 }
 
 type RecipeCategory struct {

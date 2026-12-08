@@ -5,9 +5,11 @@ import (
 	"time"
 
 	"budgetin/backend/internal/auth"
+	"budgetin/backend/internal/concepts/category"
 	"budgetin/backend/internal/concepts/datasource"
 	"budgetin/backend/internal/concepts/ingredient"
 	"budgetin/backend/internal/concepts/priceobservation"
+	"budgetin/backend/internal/concepts/recipe"
 	"budgetin/backend/internal/concepts/region"
 	"budgetin/backend/internal/syncs"
 
@@ -40,6 +42,8 @@ func NewRouter(pool *pgxpool.Pool) http.Handler {
 	regionSvc := region.NewService(pool)
 	sourceSvc := datasource.NewService(pool)
 	priceSvc := priceobservation.NewService(pool)
+	recipeSvc := recipe.NewService(pool)
+	categorySvc := category.NewService(pool)
 
 	priceSync := syncs.NewPriceSync(
 		syncs.NewPriceEngineClient(""),
@@ -49,8 +53,18 @@ func NewRouter(pool *pgxpool.Pool) http.Handler {
 		priceSvc,
 	)
 
+	recipeBudgetSync := syncs.NewRecipeBudgetSync(
+		recipeSvc,
+		categorySvc,
+		ingredientSvc,
+		regionSvc,
+		sourceSvc,
+		priceSvc,
+	)
+
 	ingredientHandler := NewIngredientHandler(ingredientSvc)
 	priceHandler := NewPriceHandler(regionSvc, priceSync)
+	recipeHandler := NewRecipeHandler(categorySvc, recipeBudgetSync)
 
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Route("/auth", func(r chi.Router) {
@@ -93,6 +107,13 @@ func NewRouter(pool *pgxpool.Pool) http.Handler {
 				r.Use(RequireRole("admin"))
 				r.Post("/sync", priceHandler.SyncPrices)
 			})
+		})
+
+		r.Get("/categories", recipeHandler.ListCategories)
+
+		r.Route("/recipes", func(r chi.Router) {
+			r.Get("/recommend", recipeHandler.Recommend)
+			r.Get("/{id}", recipeHandler.GetDetail)
 		})
 	})
 
