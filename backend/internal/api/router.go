@@ -7,6 +7,7 @@ import (
 	"budgetin/backend/internal/auth"
 	"budgetin/backend/internal/concepts/category"
 	"budgetin/backend/internal/concepts/datasource"
+	"budgetin/backend/internal/concepts/favorite"
 	"budgetin/backend/internal/concepts/ingredient"
 	"budgetin/backend/internal/concepts/priceobservation"
 	"budgetin/backend/internal/concepts/recipe"
@@ -51,6 +52,7 @@ func NewRouter(pool *pgxpool.Pool) http.Handler {
 	priceSvc := priceobservation.NewService(pool)
 	recipeSvc := recipe.NewService(pool)
 	categorySvc := category.NewService(pool)
+	favoriteSvc := favorite.NewService(pool)
 
 	priceSync := syncs.NewPriceSync(
 		syncs.NewPriceEngineClient(""),
@@ -69,9 +71,16 @@ func NewRouter(pool *pgxpool.Pool) http.Handler {
 		priceSvc,
 	)
 
+	favoriteSync := syncs.NewFavoriteSync(
+		favoriteSvc,
+		recipeSvc,
+		recipeBudgetSync,
+	)
+
 	ingredientHandler := NewIngredientHandler(ingredientSvc)
 	priceHandler := NewPriceHandler(regionSvc, priceSync)
 	recipeHandler := NewRecipeHandler(categorySvc, recipeBudgetSync)
+	favoriteHandler := NewFavoriteHandler(favoriteSync)
 
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Route("/auth", func(r chi.Router) {
@@ -121,6 +130,13 @@ func NewRouter(pool *pgxpool.Pool) http.Handler {
 		r.Route("/recipes", func(r chi.Router) {
 			r.Get("/recommend", recipeHandler.Recommend)
 			r.Get("/{id}", recipeHandler.GetDetail)
+		})
+
+		r.Route("/favorites", func(r chi.Router) {
+			r.Use(authHandler.RequireAuth)
+			r.Get("/", favoriteHandler.List)
+			r.Post("/{recipe_id}", favoriteHandler.Add)
+			r.Delete("/{recipe_id}", favoriteHandler.Remove)
 		})
 	})
 
