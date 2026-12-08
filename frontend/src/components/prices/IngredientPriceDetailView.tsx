@@ -1,0 +1,407 @@
+"use client";
+
+import { useParams, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Button, Container } from "@/components/ui";
+import { ApiError } from "@/lib/api/auth";
+import { fetchPriceHistory, fetchRegions } from "@/lib/api/prices";
+import { fetchRecommendedRecipes } from "@/lib/api/recipes";
+import { cn } from "@/lib/cn";
+import type { PriceHistoryResponse, RecommendedRecipe } from "@/lib/schemas";
+import type { PriceDeltaStatus } from "@/types/landing";
+import { PriceDetailHeader } from "./PriceDetailHeader";
+import { PriceStatsGrid } from "./PriceStatsGrid";
+import { PriceTrendChart } from "./PriceTrendChart";
+import { RelatedRecipesCard } from "./RelatedRecipesCard";
+
+interface RangeOption {
+  readonly days: number;
+  readonly label: string;
+  readonly avgLabel: string;
+}
+
+const RANGE_OPTIONS: readonly RangeOption[] = [
+  { days: 7, label: "7 Hari", avgLabel: "Rata-rata 7 Hari" },
+  { days: 30, label: "1 Bulan", avgLabel: "Rata-rata 30 Hari" },
+  { days: 90, label: "3 Bulan", avgLabel: "Rata-rata 3 Bulan" },
+];
+
+const statDateFormatter = new Intl.DateTimeFormat("id-ID", {
+  day: "numeric",
+  month: "short",
+});
+
+function formatStatDate(dateStr: string): string {
+  const parsed = new Date(
+    /^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? `${dateStr}T00:00:00` : dateStr,
+  );
+  if (Number.isNaN(parsed.getTime())) return dateStr;
+  return statDateFormatter.format(parsed);
+}
+
+function extractShortIngredientKeyword(name: string, category: string): string {
+  const cleanCategory = category.trim();
+  if (cleanCategory) return cleanCategory;
+
+  const words = name.trim().split(/\s+/);
+  return words.slice(0, 2).join(" ") || name;
+}
+
+export function IngredientPriceDetailView() {
+  const params = useParams<{ ingredientId: string }>();
+  const searchParams = useSearchParams();
+
+  const ingredientId = params.ingredientId;
+  const queryRegionId = searchParams.get("region_id") ?? "";
+
+  const [resolvedRegionId, setResolvedRegionId] = useState(queryRegionId);
+  const [selectedDays, setSelectedDays] = useState(30);
+  const [historyData, setHistoryData] = useState<PriceHistoryResponse | null>(
+    null,
+  );
+  const [isLoadingHistory, setIsLoadingHistory] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [reloadNonce, setReloadNonce] = useState(0);
+
+  const [relatedRecipes, setRelatedRecipes] = useState<RecommendedRecipe[]>([]);
+  const [isLoadingRecipes, setIsLoadingRecipes] = useState(true);
+
+  const activeRegionId = queryRegionId || resolvedRegionId;
+
+  // Jika URL tidak menyertakan region_id, pilih Kota Surabaya atau wilayah pertama secara otomatis
+  useEffect(() => {
+    if (queryRegionId) return;
+
+    let isCancelled = false;
+    fetchRegions()
+      .then((regions) => {
+        if (isCancelled || regions.length === 0) return;
+        const surabaya = regions.find((r) =>
+          r.name.toLowerCase().includes("surabaya"),
+        );
+        const fallback =
+          surabaya ??
+          regions.find((r) => r.region_level === "kabupaten_kota") ??
+          regions[0];
+        setResolvedRegionId(fallback.id);
+      })
+      .catch((error: unknown) => {
+        if (isCancelled) return;
+        setErrorMessage(
+          error instanceof ApiError
+            ? error.message
+            : "Gagal menentukan wilayah default.",
+        );
+        setIsLoadingHistory(false);
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [queryRegionId, reloadNonce]);
+
+  // Fetch riwayat harga dari API Go sesuai rentang waktu terpilih
+  useEffect(() => {
+    if (!ingredientId || !activeRegionId) return;
+
+    let isCancelled = false;
+
+    fetchPriceHistory({
+      ingredientId,
+      regionId: activeRegionId,
+      days: selectedDays,
+    })
+      .then((data) => {
+        if (isCancelled) return;
+        setHistoryData(data);
+        setErrorMessage(null);
+      })
+      .catch((error: unknown) => {
+        if (isCancelled) return;
+        setHistoryData(null);
+        setErrorMessage(
+          error instanceof ApiError
+            ? error.message
+            : "Gagal memuat detail riwayat harga dari backend.",
+        );
+      })
+      .finally(() => {
+        if (!isCancelled) {
+          setIsLoadingHistory(false);
+        }
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [ingredientId, activeRegionId, selectedDays, reloadNonce]);
+
+  const recipeKeyword = useMemo(() => {
+    if (!historyData) return "";
+    const shortName = extractShortIngredientKeyword(
+      historyData.ingredient.name,
+      historyData.ingredient.category,
+    );
+    return shortName.split(/\s+/)[0] ?? shortName;
+  }, [historyData]);
+
+  // Fetch 3 rekomendasi resep hemat yang relevan dengan bahan ini
+  useEffect(() => {
+    if (!recipeKeyword || !activeRegionId) return;
+
+    let isCancelled = false;
+
+    fetchRecommendedRecipes({
+      search: recipeKeyword,
+      regionId: activeRegionId,
+      limit: 3,
+    })
+      .then((res) => {
+        if (isCancelled) return;
+        if (res.data.length > 0) {
+          setRelatedRecipes(res.data);
+          return;
+        }
+        // Fallback: tampilkan 3 resep termurah di wilayah tersebut
+        return fetchRecommendedRecipes({
+          regionId: activeRegionId,
+          limit: 3,
+        }).then((fallbackRes) => {
+          if (!isCancelled) {
+            setRelatedRecipes(fallbackRes.data);
+          }
+        });
+      })
+      .catch(() => {
+        if (!isCancelled) {
+          setRelatedRecipes([]);
+        }
+      })
+      .finally(() => {
+        if (!isCancelled) {
+          setIsLoadingRecipes(false);
+        }
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [recipeKeyword, activeRegionId]);
+
+  const computedStats = useMemo(() => {
+    const points = historyData?.history ?? [];
+    if (points.length === 0) {
+      return {
+        currentPrice: 0,
+        latestDate: null as string | null,
+        unitQuantity: 1,
+        unitLabel: historyData?.ingredient.base_unit || "kg",
+        highestPrice: 0,
+        highestDate: "-",
+        lowestPrice: 0,
+        lowestDate: "-",
+        averagePrice: 0,
+        deltaStatus: "stable" as PriceDeltaStatus,
+        deltaAmount: 0,
+        deltaPercent: 0,
+      };
+    }
+
+    let highest = points[0];
+    let lowest = points[0];
+    let sum = 0;
+
+    for (const pt of points) {
+      if (pt.price > highest.price) highest = pt;
+      if (pt.price < lowest.price) lowest = pt;
+      sum += pt.price;
+    }
+
+    const first = points[0];
+    const latest = points[points.length - 1];
+    const diff = latest.price - first.price;
+    const pct = first.price > 0 ? (diff / first.price) * 100 : 0;
+
+    const deltaStatus: PriceDeltaStatus =
+      diff < 0 ? "down" : diff > 0 ? "up" : "stable";
+
+    return {
+      currentPrice: latest.price,
+      latestDate: latest.date,
+      unitQuantity: latest.quantity || 1,
+      unitLabel: latest.unit || historyData?.ingredient.base_unit || "kg",
+      highestPrice: highest.price,
+      highestDate: formatStatDate(highest.date),
+      lowestPrice: lowest.price,
+      lowestDate: formatStatDate(lowest.date),
+      averagePrice: Math.round(sum / points.length),
+      deltaStatus,
+      deltaAmount: Math.abs(diff),
+      deltaPercent: pct,
+    };
+  }, [historyData]);
+
+  const activeRange =
+    RANGE_OPTIONS.find((opt) => opt.days === selectedDays) ?? RANGE_OPTIONS[1];
+
+  const handleRetry = useCallback(() => {
+    setErrorMessage(null);
+    setIsLoadingHistory(true);
+    setReloadNonce((prev) => prev + 1);
+  }, []);
+
+  if (isLoadingHistory && !historyData) {
+    return (
+      <main className="flex-1 py-8 sm:py-10">
+        <Container className="space-y-6">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            <div className="h-24 animate-pulse rounded-2xl bg-surface-muted lg:col-span-8" />
+            <div className="h-24 animate-pulse rounded-2xl bg-surface-muted lg:col-span-4" />
+          </div>
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <div className="h-[420px] animate-pulse rounded-2xl bg-surface-muted lg:col-span-8" />
+            <div className="h-[320px] animate-pulse rounded-2xl bg-surface-muted lg:col-span-4" />
+          </div>
+        </Container>
+      </main>
+    );
+  }
+
+  if (errorMessage || !historyData) {
+    return (
+      <main className="flex-1 py-12">
+        <Container>
+          <div className="mx-auto max-w-md rounded-2xl border border-border-subtle bg-surface p-8 text-center shadow-xs">
+            <h1 className="text-base font-bold text-ink-primary">
+              Gagal memuat detail riwayat harga
+            </h1>
+            <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
+              {errorMessage ?? "Data riwayat bahan pangan tidak ditemukan."}
+            </p>
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={handleRetry}
+              className="mt-5"
+            >
+              Coba Lagi
+            </Button>
+          </div>
+        </Container>
+      </main>
+    );
+  }
+
+  const shortIngredientLabel = extractShortIngredientKeyword(
+    historyData.ingredient.name,
+    historyData.ingredient.category,
+  );
+
+  return (
+    <main className="flex-1 py-8 sm:py-10">
+      <Container>
+        <PriceDetailHeader
+          ingredientName={historyData.ingredient.name}
+          regionName={historyData.region.name}
+          sourceName={historyData.sumber}
+          latestDate={computedStats.latestDate}
+          currentPrice={computedStats.currentPrice}
+          unitQuantity={computedStats.unitQuantity}
+          unitLabel={computedStats.unitLabel}
+          deltaStatus={computedStats.deltaStatus}
+          deltaAmount={computedStats.deltaAmount}
+          deltaPercent={computedStats.deltaPercent}
+        />
+
+        <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+          {/* Kolom Kiri: Grafik Tren & 4 Kartu Statistik */}
+          <section
+            aria-labelledby="price-trend-heading"
+            className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-[0_1px_4px_rgba(28,25,23,0.04)] sm:p-6 lg:col-span-8"
+          >
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <h2
+                id="price-trend-heading"
+                className="text-base font-extrabold tracking-tight text-ink-primary sm:text-lg"
+              >
+                Tren Perubahan Harga
+              </h2>
+
+              <div
+                role="tablist"
+                aria-label="Rentang waktu grafik harga"
+                className="flex flex-wrap items-center gap-1.5"
+              >
+                {RANGE_OPTIONS.map((option) => {
+                  const isActive = option.days === selectedDays;
+                  return (
+                    <button
+                      key={option.days}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => {
+                        setSelectedDays(option.days);
+                        setIsLoadingHistory(true);
+                      }}
+                      className={cn(
+                        "cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors",
+                        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary",
+                        isActive
+                          ? "border-brand-primary bg-brand-primary text-white shadow-xs"
+                          : "border-border-subtle bg-surface text-ink-secondary hover:border-brand-border hover:bg-brand-soft/50 hover:text-ink-primary",
+                      )}
+                    >
+                      {option.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="mt-5">
+              {isLoadingHistory ? (
+                <div className="h-[270px] animate-pulse rounded-xl bg-surface-muted" />
+              ) : (
+                <PriceTrendChart
+                  ingredientName={historyData.ingredient.name}
+                  history={historyData.history}
+                />
+              )}
+            </div>
+
+            <PriceStatsGrid
+              highestPrice={computedStats.highestPrice}
+              highestDate={computedStats.highestDate}
+              lowestPrice={computedStats.lowestPrice}
+              lowestDate={computedStats.lowestDate}
+              averagePrice={computedStats.averagePrice}
+              averageLabel={activeRange.avgLabel}
+              deltaStatus={computedStats.deltaStatus}
+              deltaPercent={computedStats.deltaPercent}
+            />
+          </section>
+
+          {/* Kolom Kanan: Rekomendasi Menu (tanpa gambar) */}
+          <div className="lg:col-span-4">
+            <RelatedRecipesCard
+              ingredientLabel={shortIngredientLabel}
+              recipes={relatedRecipes}
+              isLoading={isLoadingRecipes}
+            />
+          </div>
+        </div>
+
+        <aside className="mt-5 rounded-xl border border-border-subtle/80 bg-surface-muted/60 px-4 py-3 text-[11px] leading-relaxed text-ink-muted">
+          <p>
+            <strong className="font-semibold text-ink-secondary">
+              Sumber Data:
+            </strong>{" "}
+            {historyData.sumber}. {historyData.disclaimer}
+          </p>
+        </aside>
+      </Container>
+    </main>
+  );
+}

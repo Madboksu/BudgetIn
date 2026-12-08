@@ -61,9 +61,8 @@ func main() {
 	}
 
 	fmt.Printf(
-		"Import selesai (%dms)\n  Baseline lokal    : %d bahan\n  Resep diimpor     : %d\n  Total bahan resep : %d (matched=%d, pantry=%d, unmatched=%d)\n",
+		"Import selesai (%dms)\n  Resep diimpor     : %d\n  Total bahan resep : %d (matched=%d, pantry=%d, unmatched=%d)\n",
 		summary.DurationMs,
-		summary.LocalBaselineSeeded,
 		summary.RecipesImported,
 		summary.RecipeIngredientsCreated,
 		summary.MatchedIngredients,

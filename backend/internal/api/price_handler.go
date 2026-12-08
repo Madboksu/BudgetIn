@@ -29,7 +29,7 @@ func (h *PriceHandler) ListRegions(w http.ResponseWriter, r *http.Request) {
 	level := r.URL.Query().Get("level")
 	search := r.URL.Query().Get("search")
 
-	items, err := h.regions.List(r.Context(), level, search)
+	items, err := h.priceSync.ListRegions(r.Context(), level, search)
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal mengambil daftar wilayah"})
 		return

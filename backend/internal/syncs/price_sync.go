@@ -5,18 +5,32 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"budgetin/backend/internal/concepts/datasource"
 	"budgetin/backend/internal/concepts/ingredient"
 	"budgetin/backend/internal/concepts/priceobservation"
 	"budgetin/backend/internal/concepts/region"
+
+	"golang.org/x/sync/errgroup"
 )
 
 const (
 	DefaultSourceName = "PIHPS Bank Indonesia"
 	DefaultDisclaimer = "Data harga pangan bersumber dari PIHPS Bank Indonesia (Pasar Tradisional) melalui agregator tidak resmi budgetin-price-engine."
+	defaultCacheTTL   = 10 * time.Minute
 )
+
+type cachedLatestSnapshot struct {
+	response  LatestPricesResponse
+	expiresAt time.Time
+}
+
+type cachedRegions struct {
+	items     []region.Region
+	expiresAt time.Time
+}
 
 type PriceSync struct {
 	client      *PriceEngineClient
@@ -24,6 +38,10 @@ type PriceSync struct {
 	regions     *region.Service
 	sources     *datasource.Service
 	prices      *priceobservation.Service
+
+	cacheMu     sync.RWMutex
+	latestCache *cachedLatestSnapshot
+	regionCache *cachedRegions
 }
 
 func NewPriceSync(
@@ -40,6 +58,54 @@ func NewPriceSync(
 		sources:     sources,
 		prices:      prices,
 	}
+}
+
+func (s *PriceSync) invalidateCache() {
+	s.cacheMu.Lock()
+	s.latestCache = nil
+	s.regionCache = nil
+	s.cacheMu.Unlock()
+}
+
+// ListRegions mengambil daftar wilayah dengan in-memory cache TTL 10 menit.
+func (s *PriceSync) ListRegions(ctx context.Context, level, search string) ([]region.Region, error) {
+	now := time.Now()
+
+	s.cacheMu.RLock()
+	cached := s.regionCache
+	s.cacheMu.RUnlock()
+
+	var allRegions []region.Region
+	if cached != nil && now.Before(cached.expiresAt) {
+		allRegions = cached.items
+	} else {
+		fetched, err := s.regions.List(ctx, "", "")
+		if err != nil {
+			return nil, err
+		}
+		s.cacheMu.Lock()
+		s.regionCache = &cachedRegions{
+			items:     fetched,
+			expiresAt: time.Now().Add(defaultCacheTTL),
+		}
+		s.cacheMu.Unlock()
+		allRegions = fetched
+	}
+
+	levelFilter := strings.ToLower(strings.TrimSpace(level))
+	searchFilter := strings.ToLower(strings.TrimSpace(search))
+
+	out := make([]region.Region, 0, len(allRegions))
+	for _, r := range allRegions {
+		if levelFilter != "" && strings.ToLower(r.RegionLevel) != levelFilter {
+			continue
+		}
+		if searchFilter != "" && !strings.Contains(strings.ToLower(r.Name), searchFilter) {
+			continue
+		}
+		out = append(out, r)
+	}
+	return out, nil
 }
 
 type SyncSummary struct {
@@ -151,7 +217,7 @@ func (s *PriceSync) SyncProvinceSnapshot(ctx context.Context, province string) (
 		regByKey[regionKey(w.Level, w.Nama)] = reg
 	}
 
-	// 3. Upsert snapshot harga terbaru -> price_observations
+	// 3. Upsert snapshot harga terbaru -> price_observations secara bulk
 	obsDateStr := ""
 	pricesUpserted := 0
 	if snapResp.Tanggal != nil && strings.TrimSpace(*snapResp.Tanggal) != "" {
@@ -161,6 +227,7 @@ func (s *PriceSync) SyncProvinceSnapshot(ctx context.Context, province string) (
 			return SyncSummary{}, fmt.Errorf("parse tanggal snapshot %q: %w", obsDateStr, err)
 		}
 
+		var snapshotInputs []priceobservation.UpsertInput
 		for _, item := range snapResp.Data {
 			ing, ok := ingByCode[item.Komoditas.ID]
 			if !ok {
@@ -200,7 +267,7 @@ func (s *PriceSync) SyncProvinceSnapshot(ctx context.Context, province string) (
 				}
 
 				extRecordID := fmt.Sprintf("%s|%s|%s|%s", item.Komoditas.ID, ph.Wilayah.Level, ph.Wilayah.Nama, obsDateStr)
-				_, err = s.prices.Upsert(ctx, priceobservation.UpsertInput{
+				snapshotInputs = append(snapshotInputs, priceobservation.UpsertInput{
 					IngredientID:     ing.ID,
 					RegionID:         reg.ID,
 					SourceID:         src.ID,
@@ -210,13 +277,16 @@ func (s *PriceSync) SyncProvinceSnapshot(ctx context.Context, province string) (
 					PriceUnit:        unit,
 					ObservedAt:       obsTime,
 				})
-				if err != nil {
-					return SyncSummary{}, fmt.Errorf("upsert price %s @ %s: %w", item.Komoditas.ID, ph.Wilayah.Nama, err)
-				}
-				pricesUpserted++
 			}
 		}
+
+		pricesUpserted, err = s.prices.BulkUpsert(ctx, snapshotInputs)
+		if err != nil {
+			return SyncSummary{}, fmt.Errorf("bulk upsert snapshot prices: %w", err)
+		}
 	}
+
+	s.invalidateCache()
 
 	return SyncSummary{
 		Province:            province,
@@ -225,6 +295,136 @@ func (s *PriceSync) SyncProvinceSnapshot(ctx context.Context, province string) (
 		IngredientsUpserted: len(ingByCode),
 		RegionsUpserted:     len(regByKey),
 		PricesUpserted:      pricesUpserted,
+		DurationMs:          time.Since(started).Milliseconds(),
+	}, nil
+}
+
+// BackfillProvinceHistory mengambil riwayat harga hingga 90 hari terakhir untuk seluruh komoditas
+// di satu provinsi dari /harga/historis pada budgetin-price-engine lalu menyimpannya secara batch ke Neon.
+func (s *PriceSync) BackfillProvinceHistory(ctx context.Context, province string, days int) (SyncSummary, error) {
+	started := time.Now()
+	if strings.TrimSpace(province) == "" {
+		province = DefaultTargetProvince
+	}
+	if days <= 0 {
+		days = 90
+	}
+	if days > 90 {
+		days = 90
+	}
+
+	// Pastikan master komoditas, wilayah, dan data_source sudah sinkron dulu
+	baseSummary, err := s.SyncProvinceSnapshot(ctx, province)
+	if err != nil {
+		return SyncSummary{}, err
+	}
+
+	srcList, err := s.sources.List(ctx)
+	if err != nil {
+		return SyncSummary{}, fmt.Errorf("list sources: %w", err)
+	}
+	var srcID string
+	for _, src := range srcList {
+		if src.SourceType == "price_engine_api" || strings.EqualFold(src.Name, baseSummary.Source) {
+			srcID = src.ID
+			break
+		}
+	}
+	if srcID == "" {
+		return SyncSummary{}, fmt.Errorf("data source %q tidak ditemukan", baseSummary.Source)
+	}
+
+	allIngredients, err := s.ingredients.List(ctx, "", "")
+	if err != nil {
+		return SyncSummary{}, fmt.Errorf("list ingredients: %w", err)
+	}
+	ingByCode := make(map[string]ingredient.Ingredient, len(allIngredients))
+	pihpsCodes := make([]string, 0, len(allIngredients))
+	for _, ing := range allIngredients {
+		if strings.HasPrefix(ing.ExternalCode, "com_") {
+			ingByCode[ing.ExternalCode] = ing
+			pihpsCodes = append(pihpsCodes, ing.ExternalCode)
+		}
+	}
+	sort.Strings(pihpsCodes)
+
+	allRegions, err := s.regions.List(ctx, "", "")
+	if err != nil {
+		return SyncSummary{}, fmt.Errorf("list regions: %w", err)
+	}
+	regByKey := make(map[string]region.Region, len(allRegions))
+	for _, reg := range allRegions {
+		regByKey[regionKey(reg.RegionLevel, reg.Name)] = reg
+	}
+
+	var batchInputs []priceobservation.UpsertInput
+	for i, code := range pihpsCodes {
+		if i > 0 {
+			// Jeda singkat agar menghormati rate-limit IP pada harga-pangan.fly.dev
+			select {
+			case <-ctx.Done():
+				return SyncSummary{}, ctx.Err()
+			case <-time.After(200 * time.Millisecond):
+			}
+		}
+
+		histResp, err := s.client.GetHistoryByProvinsi(ctx, code, province, days)
+		if err != nil {
+			return SyncSummary{}, fmt.Errorf("fetch history %s (%s): %w", code, province, err)
+		}
+
+		for _, item := range histResp.Data {
+			ing, ok := ingByCode[item.Komoditas.ID]
+			if !ok {
+				continue
+			}
+			reg, ok := regByKey[regionKey(item.Wilayah.Level, item.Wilayah.Nama)]
+			if !ok {
+				continue
+			}
+
+			unit := strings.TrimSpace(item.Komoditas.Satuan)
+			if unit == "" {
+				unit = "kg"
+			}
+
+			for _, pt := range item.Riwayat {
+				dateStr := strings.TrimSpace(pt.Tanggal)
+				if dateStr == "" || pt.Harga <= 0 {
+					continue
+				}
+				obsTime, err := time.Parse("2006-01-02", dateStr)
+				if err != nil {
+					continue
+				}
+				batchInputs = append(batchInputs, priceobservation.UpsertInput{
+					IngredientID:     ing.ID,
+					RegionID:         reg.ID,
+					SourceID:         srcID,
+					ExternalRecordID: fmt.Sprintf("%s|%s|%s|%s", item.Komoditas.ID, item.Wilayah.Level, item.Wilayah.Nama, dateStr),
+					Price:            float64(pt.Harga),
+					PriceQuantity:    1,
+					PriceUnit:        unit,
+					ObservedAt:       obsTime,
+				})
+			}
+		}
+	}
+
+	upserted, err := s.prices.BulkUpsert(ctx, batchInputs)
+	if err != nil {
+		return SyncSummary{}, fmt.Errorf("bulk upsert history: %w", err)
+	}
+
+	s.invalidateCache()
+
+	return SyncSummary{
+		Province:            province,
+		Source:              baseSummary.Source,
+		ObservationDate:     baseSummary.ObservationDate,
+		IngredientsUpserted: len(ingByCode),
+		RegionsUpserted:     len(regByKey),
+		PricesUpserted:      upserted,
 		DurationMs:          time.Since(started).Milliseconds(),
 	}, nil
 }
@@ -261,35 +461,61 @@ type LatestPricesResponse struct {
 	Data          []LatestPriceItem `json:"data"`
 }
 
-// ListLatestPrices menggabungkan observasi harga terbaru dengan metadata bahan, wilayah, dan sumber.
-func (s *PriceSync) ListLatestPrices(ctx context.Context, filter LatestPriceFilter) (LatestPricesResponse, error) {
-	obsList, err := s.prices.ListLatest(ctx, filter.RegionID, filter.IngredientID)
-	if err != nil {
+func (s *PriceSync) loadAllLatestSnapshot(ctx context.Context) (LatestPricesResponse, error) {
+	now := time.Now()
+
+	s.cacheMu.RLock()
+	cached := s.latestCache
+	s.cacheMu.RUnlock()
+
+	if cached != nil && now.Before(cached.expiresAt) {
+		return cached.response, nil
+	}
+
+	// Jalankan 4 query secara paralel (menghemat 4x latensi jaringan ke Neon)
+	var (
+		obsList []priceobservation.Observation
+		ingList []ingredient.Ingredient
+		regList []region.Region
+		srcList []datasource.DataSource
+	)
+
+	g, gCtx := errgroup.WithContext(ctx)
+	g.Go(func() error {
+		var err error
+		obsList, err = s.prices.ListLatest(gCtx, "", "")
+		return err
+	})
+	g.Go(func() error {
+		var err error
+		ingList, err = s.ingredients.List(gCtx, "", "")
+		return err
+	})
+	g.Go(func() error {
+		var err error
+		regList, err = s.regions.List(gCtx, "", "")
+		return err
+	})
+	g.Go(func() error {
+		var err error
+		srcList, err = s.sources.List(gCtx)
+		return err
+	})
+
+	if err := g.Wait(); err != nil {
 		return LatestPricesResponse{}, err
 	}
 
-	ingList, err := s.ingredients.List(ctx, filter.Search, filter.Category)
-	if err != nil {
-		return LatestPricesResponse{}, err
-	}
 	ingMap := make(map[string]ingredient.Ingredient, len(ingList))
 	for _, ing := range ingList {
 		ingMap[ing.ID] = ing
 	}
 
-	regList, err := s.regions.List(ctx, "", filter.RegionSearch)
-	if err != nil {
-		return LatestPricesResponse{}, err
-	}
 	regMap := make(map[string]region.Region, len(regList))
 	for _, reg := range regList {
 		regMap[reg.ID] = reg
 	}
 
-	srcList, err := s.sources.List(ctx)
-	if err != nil {
-		return LatestPricesResponse{}, err
-	}
 	srcMap := make(map[string]datasource.DataSource, len(srcList))
 	for _, src := range srcList {
 		srcMap[src.ID] = src
@@ -341,12 +567,71 @@ func (s *PriceSync) ListLatestPrices(ctx context.Context, filter LatestPriceFilt
 		return items[i].RegionName < items[j].RegionName
 	})
 
-	return LatestPricesResponse{
+	resp := LatestPricesResponse{
 		Sumber:        sourceName,
 		TanggalUpdate: latestFetched,
 		Disclaimer:    DefaultDisclaimer,
 		Total:         len(items),
 		Data:          items,
+	}
+
+	s.cacheMu.Lock()
+	s.latestCache = &cachedLatestSnapshot{
+		response:  resp,
+		expiresAt: time.Now().Add(defaultCacheTTL),
+	}
+	s.regionCache = &cachedRegions{
+		items:     regList,
+		expiresAt: time.Now().Add(defaultCacheTTL),
+	}
+	s.cacheMu.Unlock()
+
+	return resp, nil
+}
+
+// ListLatestPrices menggabungkan observasi harga terbaru dengan metadata bahan, wilayah, dan sumber.
+func (s *PriceSync) ListLatestPrices(ctx context.Context, filter LatestPriceFilter) (LatestPricesResponse, error) {
+	snapshot, err := s.loadAllLatestSnapshot(ctx)
+	if err != nil {
+		return LatestPricesResponse{}, err
+	}
+
+	regionID := strings.TrimSpace(filter.RegionID)
+	regionSearch := strings.ToLower(strings.TrimSpace(filter.RegionSearch))
+	ingredientID := strings.TrimSpace(filter.IngredientID)
+	search := strings.ToLower(strings.TrimSpace(filter.Search))
+	category := strings.ToLower(strings.TrimSpace(filter.Category))
+
+	if regionID == "" && regionSearch == "" && ingredientID == "" && search == "" && category == "" {
+		return snapshot, nil
+	}
+
+	filtered := make([]LatestPriceItem, 0, len(snapshot.Data))
+	for _, item := range snapshot.Data {
+		if regionID != "" && item.RegionID != regionID {
+			continue
+		}
+		if regionSearch != "" && !strings.Contains(strings.ToLower(item.RegionName), regionSearch) {
+			continue
+		}
+		if ingredientID != "" && item.IngredientID != ingredientID {
+			continue
+		}
+		if search != "" && !strings.Contains(strings.ToLower(item.IngredientName), search) {
+			continue
+		}
+		if category != "" && strings.ToLower(item.Category) != category {
+			continue
+		}
+		filtered = append(filtered, item)
+	}
+
+	return LatestPricesResponse{
+		Sumber:        snapshot.Sumber,
+		TanggalUpdate: snapshot.TanggalUpdate,
+		Disclaimer:    snapshot.Disclaimer,
+		Total:         len(filtered),
+		Data:          filtered,
 	}, nil
 }
 
@@ -374,18 +659,33 @@ func (s *PriceSync) GetPriceHistory(ctx context.Context, ingredientID, regionID 
 		days = 90
 	}
 
-	ing, err := s.ingredients.GetByID(ctx, ingredientID)
-	if err != nil {
-		return PriceHistoryResponse{}, err
-	}
-	reg, err := s.regions.GetByID(ctx, regionID)
-	if err != nil {
-		return PriceHistoryResponse{}, err
-	}
-
 	since := time.Now().UTC().AddDate(0, 0, -days)
-	obsList, err := s.prices.ListHistory(ctx, ingredientID, regionID, since)
-	if err != nil {
+
+	var (
+		ing     ingredient.Ingredient
+		reg     region.Region
+		obsList []priceobservation.Observation
+	)
+
+	// Jalankan 3 query secara paralel
+	g, gCtx := errgroup.WithContext(ctx)
+	g.Go(func() error {
+		var err error
+		ing, err = s.ingredients.GetByID(gCtx, ingredientID)
+		return err
+	})
+	g.Go(func() error {
+		var err error
+		reg, err = s.regions.GetByID(gCtx, regionID)
+		return err
+	})
+	g.Go(func() error {
+		var err error
+		obsList, err = s.prices.ListHistory(gCtx, ingredientID, regionID, since)
+		return err
+	})
+
+	if err := g.Wait(); err != nil {
 		return PriceHistoryResponse{}, err
 	}
 

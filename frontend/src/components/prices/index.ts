@@ -1,8 +1,11 @@
+export { IngredientPriceDetailView } from "./IngredientPriceDetailView";
 export { IngredientPricesCatalog } from "./IngredientPricesCatalog";
 export { IngredientPricesTable } from "./IngredientPricesTable";
-export { PriceBreadcrumb } from "./PriceBreadcrumb";
-export { PriceDeltaBadge } from "./PriceDeltaBadge";
-export { PriceHistoryModal } from "./PriceHistoryModal";
+export { PriceDetailHeader } from "./PriceDetailHeader";
+export { PriceSourceBadge } from "./PriceSourceBadge";
+export { PriceStatsGrid } from "./PriceStatsGrid";
+export { PriceTrendChart } from "./PriceTrendChart";
 export { PricesFilterBar } from "./PricesFilterBar";
 export { PricesPageHeader } from "./PricesPageHeader";
 export { PricesPagination } from "./PricesPagination";
+export { RelatedRecipesCard } from "./RelatedRecipesCard";

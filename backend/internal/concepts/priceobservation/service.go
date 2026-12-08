@@ -46,11 +46,15 @@ type LatestTimestamps struct {
 }
 
 type Service struct {
-	q *db.Queries
+	pool *pgxpool.Pool
+	q    *db.Queries
 }
 
 func NewService(pool *pgxpool.Pool) *Service {
-	return &Service{q: db.New(pool)}
+	return &Service{
+		pool: pool,
+		q:    db.New(pool),
+	}
 }
 
 func (s *Service) Upsert(ctx context.Context, in UpsertInput) (Observation, error) {
@@ -99,6 +103,130 @@ func (s *Service) Upsert(ctx context.Context, in UpsertInput) (Observation, erro
 		return Observation{}, err
 	}
 	return mapObservation(row), nil
+}
+
+// BulkUpsert menyimpan ribuan observasi harga sekaligus memakai PostgreSQL UNNEST
+// (1 query per 1.000 baris) agar sinkronisasi dan backfill 90 hari ke Neon selesai dalam beberapa detik.
+func (s *Service) BulkUpsert(ctx context.Context, inputs []UpsertInput) (int, error) {
+	if len(inputs) == 0 {
+		return 0, nil
+	}
+
+	// Deduplikasi key (ingredient_id, region_id, source_id, observed_at) agar ON CONFLICT aman
+	dedupMap := make(map[string]UpsertInput, len(inputs))
+	dedupOrder := make([]string, 0, len(inputs))
+	for _, in := range inputs {
+		key := fmt.Sprintf("%s|%s|%s|%s",
+			strings.TrimSpace(in.IngredientID),
+			strings.TrimSpace(in.RegionID),
+			strings.TrimSpace(in.SourceID),
+			in.ObservedAt.UTC().Format("2006-01-02T15:04:05"),
+		)
+		if _, exists := dedupMap[key]; !exists {
+			dedupOrder = append(dedupOrder, key)
+		}
+		dedupMap[key] = in
+	}
+
+	uniqueInputs := make([]UpsertInput, 0, len(dedupOrder))
+	for _, k := range dedupOrder {
+		uniqueInputs = append(uniqueInputs, dedupMap[k])
+	}
+
+	const chunkSize = 1000
+	const upsertSQL = `
+INSERT INTO price_observations (
+    ingredient_id,
+    region_id,
+    source_id,
+    external_record_id,
+    price,
+    price_quantity,
+    price_unit,
+    observed_at
+)
+SELECT * FROM unnest(
+    $1::uuid[],
+    $2::uuid[],
+    $3::uuid[],
+    $4::text[],
+    $5::numeric[],
+    $6::numeric[],
+    $7::text[],
+    $8::timestamp[]
+)
+ON CONFLICT (ingredient_id, region_id, source_id, observed_at) DO UPDATE SET
+    external_record_id = EXCLUDED.external_record_id,
+    price = EXCLUDED.price,
+    price_quantity = EXCLUDED.price_quantity,
+    price_unit = EXCLUDED.price_unit,
+    fetched_at = NOW()
+`
+
+	total := 0
+	for start := 0; start < len(uniqueInputs); start += chunkSize {
+		end := start + chunkSize
+		if end > len(uniqueInputs) {
+			end = len(uniqueInputs)
+		}
+		chunk := uniqueInputs[start:end]
+
+		ingIDs := make([]pgtype.UUID, len(chunk))
+		regIDs := make([]pgtype.UUID, len(chunk))
+		srcIDs := make([]pgtype.UUID, len(chunk))
+		extIDs := make([]pgtype.Text, len(chunk))
+		prices := make([]pgtype.Numeric, len(chunk))
+		qtys := make([]pgtype.Numeric, len(chunk))
+		units := make([]string, len(chunk))
+		obsTimes := make([]pgtype.Timestamp, len(chunk))
+
+		for i, in := range chunk {
+			ingID, err := parseUUID(in.IngredientID)
+			if err != nil {
+				return total, fmt.Errorf("ingredient_id: %w", ErrInvalidID)
+			}
+			regID, err := parseUUID(in.RegionID)
+			if err != nil {
+				return total, fmt.Errorf("region_id: %w", ErrInvalidID)
+			}
+			srcID, err := parseUUID(in.SourceID)
+			if err != nil {
+				return total, fmt.Errorf("source_id: %w", ErrInvalidID)
+			}
+			priceNum, err := floatToNumeric(in.Price, 2)
+			if err != nil {
+				return total, fmt.Errorf("price: %w", err)
+			}
+			qty := in.PriceQuantity
+			if qty <= 0 {
+				qty = 1
+			}
+			qtyNum, err := floatToNumeric(qty, 3)
+			if err != nil {
+				return total, fmt.Errorf("price_quantity: %w", err)
+			}
+			unit := strings.TrimSpace(in.PriceUnit)
+			if unit == "" {
+				unit = "kg"
+			}
+
+			ingIDs[i] = ingID
+			regIDs[i] = regID
+			srcIDs[i] = srcID
+			extIDs[i] = toText(in.ExternalRecordID)
+			prices[i] = priceNum
+			qtys[i] = qtyNum
+			units[i] = unit
+			obsTimes[i] = pgtype.Timestamp{Time: in.ObservedAt.UTC(), Valid: true}
+		}
+
+		if _, err := s.pool.Exec(ctx, upsertSQL, ingIDs, regIDs, srcIDs, extIDs, prices, qtys, units, obsTimes); err != nil {
+			return total, err
+		}
+		total += len(chunk)
+	}
+
+	return total, nil
 }
 
 func (s *Service) ListLatest(ctx context.Context, regionID, ingredientID string) ([]Observation, error) {

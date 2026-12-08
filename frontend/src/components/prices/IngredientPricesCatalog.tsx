@@ -1,49 +1,55 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useAuth } from "@/components/auth";
 import { Container } from "@/components/ui";
+import { ApiError } from "@/lib/api/auth";
 import {
-  INGREDIENT_CATALOG_MOCK,
-  INGREDIENT_CATEGORIES,
-  ITEMS_PER_PAGE,
-  PRICE_REGIONS,
-  PRICE_SORT_OPTIONS,
-} from "@/data/prices.mock";
+  fetchLatestPrices,
+  fetchRegions,
+  isLiveScrapedPrice,
+  triggerPriceSync,
+} from "@/lib/api/prices";
 import type {
-  IngredientCatalogItem,
-  IngredientCategoryId,
-  PriceSortId,
+  ApiRegion,
+  LatestPriceItem,
+  LatestPricesResponse,
+} from "@/lib/schemas";
+import { loadPreferredRegion } from "@/lib/storage";
+import {
+  ITEMS_PER_PAGE,
+  PRICE_SORT_OPTIONS,
+  type PriceSortId,
 } from "@/types/prices";
 import { IngredientPricesTable } from "./IngredientPricesTable";
-import { PriceBreadcrumb } from "./PriceBreadcrumb";
-import { PriceHistoryModal } from "./PriceHistoryModal";
 import { PricesFilterBar } from "./PricesFilterBar";
 import { PricesPageHeader } from "./PricesPageHeader";
 import { PricesPagination } from "./PricesPagination";
 
-function applyRegionMultiplier(
-  item: IngredientCatalogItem,
-  multiplier: number,
-): IngredientCatalogItem {
-  if (multiplier === 1) return item;
+function pickDefaultRegionId(regions: readonly ApiRegion[]): string {
+  if (regions.length === 0) return "";
 
-  const roundToHundred = (amount: number) =>
-    Math.max(500, Math.round((amount * multiplier) / 100) * 100);
+  const saved = loadPreferredRegion()?.toLowerCase().trim();
+  if (saved) {
+    const matchedSaved = regions.find((r) =>
+      r.name.toLowerCase().includes(saved),
+    );
+    if (matchedSaved) return matchedSaved.id;
+  }
 
-  return {
-    ...item,
-    price: roundToHundred(item.price),
-    history: item.history.map((point) => ({
-      ...point,
-      price: roundToHundred(point.price),
-    })),
-  };
+  const surabaya = regions.find((r) =>
+    r.name.toLowerCase().includes("surabaya"),
+  );
+  if (surabaya) return surabaya.id;
+
+  const firstCity = regions.find((r) => r.region_level === "kabupaten_kota");
+  return (firstCity ?? regions[0]).id;
 }
 
-function sortItems(
-  items: readonly IngredientCatalogItem[],
+function sortPriceItems(
+  items: readonly LatestPriceItem[],
   sortBy: PriceSortId,
-): IngredientCatalogItem[] {
+): LatestPriceItem[] {
   const copy = [...items];
 
   switch (sortBy) {
@@ -51,46 +57,114 @@ function sortItems(
       return copy.sort((a, b) => a.price - b.price);
     case "price-desc":
       return copy.sort((a, b) => b.price - a.price);
+    case "category-asc":
+      return copy.sort((a, b) => {
+        const catA = a.category || "Umum";
+        const catB = b.category || "Umum";
+        if (catA !== catB) return catA.localeCompare(catB, "id");
+        return a.ingredient_name.localeCompare(b.ingredient_name, "id");
+      });
     case "name-asc":
-      return copy.sort((a, b) => a.name.localeCompare(b.name, "id"));
-    case "change-desc":
-      return copy.sort((a, b) => b.deltaAmount - a.deltaAmount);
-    case "popular":
     default:
-      return copy.sort((a, b) => a.popularityRank - b.popularityRank);
+      return copy.sort((a, b) =>
+        a.ingredient_name.localeCompare(b.ingredient_name, "id"),
+      );
   }
 }
 
 export function IngredientPricesCatalog() {
-  const [selectedRegion, setSelectedRegion] = useState("surabaya");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] =
-    useState<IngredientCategoryId>("all");
-  const [selectedSort, setSelectedSort] = useState<PriceSortId>("popular");
-  const [currentPage, setCurrentPage] = useState(1);
-  const [historyItem, setHistoryItem] = useState<IngredientCatalogItem | null>(
-    null,
-  );
+  const { user } = useAuth();
 
-  const activeRegion =
-    PRICE_REGIONS.find((region) => region.value === selectedRegion) ??
-    PRICE_REGIONS[0];
+  const [regions, setRegions] = useState<ApiRegion[]>([]);
+  const [selectedRegionId, setSelectedRegionId] = useState<string>("");
+  const [pricesResponse, setPricesResponse] =
+    useState<LatestPricesResponse | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [reloadNonce, setReloadNonce] = useState(0);
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("Semua");
+  const [selectedSort, setSelectedSort] = useState<PriceSortId>("name-asc");
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [syncMessage, setSyncMessage] = useState<string | null>(null);
+
+  // Fetch regions dan snapshot harga terbaru secara paralel (tanpa waterfall!)
+  // Pergantian kota di dropdown langsung difilter di memori secara instan (< 1 ms)
+  useEffect(() => {
+    let isCancelled = false;
+
+    Promise.all([fetchRegions(), fetchLatestPrices()])
+      .then(([regionList, priceSnapshot]) => {
+        if (isCancelled) return;
+        setRegions(regionList);
+        setSelectedRegionId((prev) => prev || pickDefaultRegionId(regionList));
+        setPricesResponse(priceSnapshot);
+        setErrorMessage(null);
+      })
+      .catch((error: unknown) => {
+        if (isCancelled) return;
+        setPricesResponse(null);
+        setErrorMessage(
+          error instanceof ApiError
+            ? error.message
+            : "Gagal memuat data harga bahan pangan dari backend.",
+        );
+      })
+      .finally(() => {
+        if (!isCancelled) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [reloadNonce]);
+
+  // Filter ke data scraping PIHPS up-to-date + wilayah yang dipilih secara instan
+  const regionItems = useMemo(() => {
+    const liveItems = (pricesResponse?.data ?? []).filter(isLiveScrapedPrice);
+    if (!selectedRegionId || selectedRegionId === "all") {
+      return liveItems;
+    }
+    return liveItems.filter((item) => item.region_id === selectedRegionId);
+  }, [pricesResponse, selectedRegionId]);
+
+  const dynamicCategories = useMemo(() => {
+    const unique = new Set<string>();
+    for (const item of regionItems) {
+      unique.add(item.category || "Umum");
+    }
+    return [
+      "Semua",
+      ...Array.from(unique).sort((a, b) => a.localeCompare(b, "id")),
+    ];
+  }, [regionItems]);
+
+  const effectiveCategory = dynamicCategories.includes(selectedCategory)
+    ? selectedCategory
+    : "Semua";
 
   const filteredAndSortedItems = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLowerCase();
 
-    const filtered = INGREDIENT_CATALOG_MOCK.filter((item) => {
+    const filtered = regionItems.filter((item) => {
+      const itemCategory = item.category || "Umum";
       const matchesCategory =
-        selectedCategory === "all" || item.categoryId === selectedCategory;
+        effectiveCategory === "Semua" || itemCategory === effectiveCategory;
       const matchesSearch =
         !normalizedQuery ||
-        item.name.toLowerCase().includes(normalizedQuery) ||
-        item.categoryLabel.toLowerCase().includes(normalizedQuery);
+        item.ingredient_name.toLowerCase().includes(normalizedQuery) ||
+        itemCategory.toLowerCase().includes(normalizedQuery) ||
+        item.region_name.toLowerCase().includes(normalizedQuery);
       return matchesCategory && matchesSearch;
-    }).map((item) => applyRegionMultiplier(item, activeRegion.multiplier));
+    });
 
-    return sortItems(filtered, selectedSort);
-  }, [searchQuery, selectedCategory, selectedSort, activeRegion.multiplier]);
+    return sortPriceItems(filtered, selectedSort);
+  }, [regionItems, effectiveCategory, searchQuery, selectedSort]);
 
   const totalItems = filteredAndSortedItems.length;
   const totalPages = Math.max(1, Math.ceil(totalItems / ITEMS_PER_PAGE));
@@ -104,26 +178,75 @@ export function IngredientPricesCatalog() {
   const startIndex = totalItems === 0 ? 0 : startOffset + 1;
   const endIndex = Math.min(startOffset + ITEMS_PER_PAGE, totalItems);
 
+  const latestObservedDate = useMemo(() => {
+    let newest = "";
+    for (const item of regionItems) {
+      if (item.observed_date && item.observed_date > newest) {
+        newest = item.observed_date;
+      }
+    }
+    return newest || pricesResponse?.tanggal_update || null;
+  }, [regionItems, pricesResponse]);
+
+  const handleRetry = useCallback(() => {
+    setErrorMessage(null);
+    setIsLoading(true);
+    setReloadNonce((prev) => prev + 1);
+  }, []);
+
+  async function handleAdminSync() {
+    setIsSyncing(true);
+    setSyncMessage(null);
+    try {
+      const result = await triggerPriceSync("Jawa Timur");
+      setSyncMessage(
+        `${result.message}: ${result.summary.ingredients_upserted} bahan & ${result.summary.prices_upserted} harga (${result.summary.observation_date}).`,
+      );
+      setIsLoading(true);
+      setReloadNonce((prev) => prev + 1);
+    } catch (error) {
+      setSyncMessage(
+        error instanceof ApiError
+          ? error.message
+          : "Gagal menyinkronkan data harga dari price engine.",
+      );
+    } finally {
+      setIsSyncing(false);
+    }
+  }
+
   function handleResetFilters() {
     setSearchQuery("");
-    setSelectedCategory("all");
-    setSelectedSort("popular");
+    setSelectedCategory("Semua");
+    setSelectedSort("name-asc");
     setCurrentPage(1);
   }
 
   return (
     <main className="flex-1 py-8 sm:py-10">
       <Container>
-        <PriceBreadcrumb />
-
         <PricesPageHeader
-          regions={PRICE_REGIONS}
-          selectedRegion={selectedRegion}
-          onRegionChange={(region) => {
-            setSelectedRegion(region);
-            setHistoryItem(null);
+          regions={regions}
+          selectedRegionId={selectedRegionId}
+          onRegionChange={(nextId) => {
+            setSelectedRegionId(nextId);
+            setCurrentPage(1);
           }}
+          isLoadingRegions={isLoading && regions.length === 0}
+          latestUpdateDate={latestObservedDate}
+          canSync={user?.role === "admin"}
+          isSyncing={isSyncing}
+          onTriggerSync={() => void handleAdminSync()}
         />
+
+        {syncMessage ? (
+          <p
+            role="status"
+            className="mt-4 rounded-xl border border-brand-border bg-brand-soft px-4 py-2.5 text-xs font-medium text-brand-primary"
+          >
+            {syncMessage}
+          </p>
+        ) : null}
 
         <PricesFilterBar
           searchQuery={searchQuery}
@@ -137,8 +260,8 @@ export function IngredientPricesCatalog() {
             setSelectedSort(sort);
             setCurrentPage(1);
           }}
-          categories={INGREDIENT_CATEGORIES}
-          selectedCategory={selectedCategory}
+          categories={dynamicCategories}
+          selectedCategory={effectiveCategory}
           onCategoryChange={(category) => {
             setSelectedCategory(category);
             setCurrentPage(1);
@@ -151,26 +274,36 @@ export function IngredientPricesCatalog() {
         >
           <IngredientPricesTable
             items={paginatedItems}
-            onSelectHistory={setHistoryItem}
+            showRegionColumn={selectedRegionId === "all"}
+            isLoading={isLoading}
+            errorMessage={errorMessage}
             onResetFilters={handleResetFilters}
+            onRetry={handleRetry}
           />
 
-          <PricesPagination
-            currentPage={safePage}
-            totalPages={totalPages}
-            startIndex={startIndex}
-            endIndex={endIndex}
-            totalItems={totalItems}
-            onPageChange={setCurrentPage}
-          />
+          {!isLoading && !errorMessage ? (
+            <PricesPagination
+              currentPage={safePage}
+              totalPages={totalPages}
+              startIndex={startIndex}
+              endIndex={endIndex}
+              totalItems={totalItems}
+              onPageChange={setCurrentPage}
+            />
+          ) : null}
         </section>
-      </Container>
 
-      <PriceHistoryModal
-        item={historyItem}
-        regionLabel={activeRegion.label}
-        onClose={() => setHistoryItem(null)}
-      />
+        {pricesResponse ? (
+          <aside className="mt-4 rounded-xl border border-border-subtle/80 bg-surface-muted/60 px-4 py-3 text-[11px] leading-relaxed text-ink-muted">
+            <p>
+              <strong className="font-semibold text-ink-secondary">
+                Sumber Data:
+              </strong>{" "}
+              PIHPS Bank Indonesia. {pricesResponse.disclaimer}
+            </p>
+          </aside>
+        ) : null}
+      </Container>
     </main>
   );
 }

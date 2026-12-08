@@ -93,6 +93,24 @@ type PESnapshotResponse struct {
 	Data          []PEKomoditasHarga `json:"data"`
 }
 
+type PERiwayatPoint struct {
+	Tanggal string `json:"tanggal"`
+	Harga   int64  `json:"harga"`
+}
+
+type PEHistorisItem struct {
+	Komoditas PEKomoditasRef   `json:"komoditas"`
+	Wilayah   PEWilayah        `json:"wilayah"`
+	Riwayat   []PERiwayatPoint `json:"riwayat"`
+}
+
+type PEHistorisResponse struct {
+	Sumber        string           `json:"sumber"`
+	TanggalUpdate string           `json:"tanggal_update"`
+	Disclaimer    string           `json:"disclaimer"`
+	Data          []PEHistorisItem `json:"data"`
+}
+
 func (c *PriceEngineClient) GetKomoditas(ctx context.Context) (*PEKomoditasResponse, error) {
 	var out PEKomoditasResponse
 	if err := c.getJSON(ctx, "/komoditas", nil, &out); err != nil {
@@ -120,6 +138,27 @@ func (c *PriceEngineClient) GetLatestPricesByProvinsi(ctx context.Context, provi
 	}
 	var out PESnapshotResponse
 	if err := c.getJSON(ctx, "/harga/terbaru", params, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (c *PriceEngineClient) GetHistoryByProvinsi(ctx context.Context, komoditasID, provinsi string, days int) (*PEHistorisResponse, error) {
+	if days <= 0 {
+		days = 30
+	}
+	if days > 90 {
+		days = 90
+	}
+	params := url.Values{}
+	params.Set("komoditas", komoditasID)
+	if provinsi != "" {
+		params.Set("provinsi", provinsi)
+	}
+	params.Set("hari", fmt.Sprintf("%d", days))
+
+	var out PEHistorisResponse
+	if err := c.getJSON(ctx, "/harga/historis", params, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil

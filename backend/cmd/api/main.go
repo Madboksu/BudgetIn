@@ -26,7 +26,7 @@ func main() {
 	if err != nil {
 		log.Fatalf("Gagal parsing DATABASE_URL: %v", err)
 	}
-	config.MaxConnIdleTime = 3 * time.Minute
+	config.MaxConnIdleTime = 10 * time.Minute
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()

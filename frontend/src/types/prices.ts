@@ -1,51 +1,19 @@
-import type { PriceDeltaStatus } from "./landing";
-
-export type IngredientCategoryId =
-  | "all"
-  | "beras-serealia"
-  | "daging-unggas"
-  | "telur"
-  | "sayuran"
-  | "bumbu-rempah"
-  | "minyak-sembako";
-
-export interface IngredientCategoryOption {
-  readonly id: IngredientCategoryId;
-  readonly label: string;
-}
-
 export type PriceSortId =
-  | "popular"
+  | "name-asc"
   | "price-asc"
   | "price-desc"
-  | "name-asc"
-  | "change-desc";
+  | "category-asc";
 
 export interface PriceSortOption {
   readonly id: PriceSortId;
   readonly label: string;
 }
 
-export interface PriceRegionOption {
-  readonly value: string;
-  readonly label: string;
-  readonly multiplier: number;
-}
+export const PRICE_SORT_OPTIONS: readonly PriceSortOption[] = [
+  { id: "name-asc", label: "Nama (A–Z)" },
+  { id: "price-asc", label: "Harga Termurah" },
+  { id: "price-desc", label: "Harga Termahal" },
+  { id: "category-asc", label: "Kategori (A–Z)" },
+];
 
-export interface PriceHistoryPoint {
-  readonly dateLabel: string;
-  readonly price: number;
-}
-
-export interface IngredientCatalogItem {
-  readonly id: string;
-  readonly name: string;
-  readonly categoryId: Exclude<IngredientCategoryId, "all">;
-  readonly categoryLabel: string;
-  readonly unit: string;
-  readonly price: number;
-  readonly deltaStatus: PriceDeltaStatus;
-  readonly deltaAmount: number;
-  readonly popularityRank: number;
-  readonly history: readonly PriceHistoryPoint[];
-}
+export const ITEMS_PER_PAGE = 8;

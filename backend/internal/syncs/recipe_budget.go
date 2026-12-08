@@ -21,8 +21,6 @@ import (
 	"budgetin/backend/internal/concepts/region"
 )
 
-const LocalSourceName = "Estimasi Pasar Lokal"
-
 type RecipeBudgetSync struct {
 	recipes     *recipe.Service
 	categories  *category.Service
@@ -56,7 +54,6 @@ type ImportSummary struct {
 	MatchedIngredients       int   `json:"matched_ingredients"`
 	PantryStaples            int   `json:"pantry_staples"`
 	UnmatchedIngredients     int   `json:"unmatched_ingredients"`
-	LocalBaselineSeeded      int   `json:"local_baseline_seeded"`
 	DurationMs               int64 `json:"duration_ms"`
 }
 
@@ -71,55 +68,28 @@ var csvCategoryLabel = map[string]string{
 	"udang":   "Olahan Udang",
 }
 
-// ImportCSV mengimpor resep dari dataset CSV (Indonesian_Food_Recipes.csv),
-// sekaligus men-seed harga estimasi bahan non-PIHPS (tahu, tempe, ikan, dll.)
-// dan memetakan bahan resep ke master ingredients.
+// ImportCSV mengimpor resep dari dataset CSV (Indonesian_Food_Recipes.csv)
+// dan memetakan bahan resep ke master ingredients PIHPS Bank Indonesia.
 func (s *RecipeBudgetSync) ImportCSV(ctx context.Context, csvPath string, perCategoryLimit int) (ImportSummary, error) {
 	started := time.Now()
 	if perCategoryLimit <= 0 {
 		perCategoryLimit = 15
 	}
 
-	// 1. Seed harga estimasi lokal untuk bahan non-PIHPS (tahu, tempe, ikan, kecap, dll.)
-	localCount, err := s.seedLocalBaselinePrices(ctx)
-	if err != nil {
-		return ImportSummary{}, fmt.Errorf("seed local baseline prices: %w", err)
-	}
-
-	// 2. Muat semua master ingredients (PIHPS + lokal) untuk pencocokan bahan resep
+	// 1. Muat master ingredients PIHPS Bank Indonesia untuk pencocokan bahan resep
 	allIngredients, err := s.ingredients.List(ctx, "", "")
 	if err != nil {
 		return ImportSummary{}, fmt.Errorf("list ingredients: %w", err)
 	}
-	ingByExtCode := make(map[string]ingredient.Ingredient, len(allIngredients))
-	for _, ing := range allIngredients {
-		if ing.ExternalCode != "" {
-			ingByExtCode[ing.ExternalCode] = ing
-		}
-	}
 
 	resolveMatch := func(matchKey string) (string, bool) {
-		if matchKey == "" {
+		if !strings.HasPrefix(matchKey, "pihps:") {
 			return "", false
 		}
-		if strings.HasPrefix(matchKey, "local_") {
-			if ing, ok := ingByExtCode[matchKey]; ok {
+		kw := strings.TrimPrefix(matchKey, "pihps:")
+		for _, ing := range allIngredients {
+			if strings.HasPrefix(ing.ExternalCode, "com_") && strings.Contains(strings.ToLower(ing.Name), kw) {
 				return ing.ID, true
-			}
-			return "", false
-		}
-		if strings.HasPrefix(matchKey, "pihps:") {
-			kw := strings.TrimPrefix(matchKey, "pihps:")
-			for _, ing := range allIngredients {
-				if strings.HasPrefix(ing.ExternalCode, "com_") && strings.Contains(strings.ToLower(ing.Name), kw) {
-					return ing.ID, true
-				}
-			}
-			// Fallback: cari di semua ingredient by nama
-			for _, ing := range allIngredients {
-				if strings.Contains(strings.ToLower(ing.Name), kw) {
-					return ing.ID, true
-				}
 			}
 		}
 		return "", false
@@ -201,7 +171,6 @@ func (s *RecipeBudgetSync) ImportCSV(ctx context.Context, csvPath string, perCat
 	catMap["Masakan Rumahan"] = rumahanCat
 
 	var summary ImportSummary
-	summary.LocalBaselineSeeded = localCount
 
 	// Urutkan kategori agar deterministik
 	catKeys := make([]string, 0, len(byCat))
@@ -316,55 +285,6 @@ func (s *RecipeBudgetSync) ImportCSV(ctx context.Context, csvPath string, perCat
 
 	summary.DurationMs = time.Since(started).Milliseconds()
 	return summary, nil
-}
-
-func (s *RecipeBudgetSync) seedLocalBaselinePrices(ctx context.Context) (int, error) {
-	src, err := s.sources.Upsert(ctx, datasource.UpsertInput{
-		Name:        LocalSourceName,
-		SourceType:  "local_estimate",
-		Description: "Estimasi rata-rata harga pasar tradisional Jawa Timur untuk bahan masakan non-PIHPS (tahu, tempe, ikan, sayuran, bumbu).",
-		SourceURL:   "internal://budgetin/local-baseline",
-	})
-	if err != nil {
-		return 0, err
-	}
-
-	jatim, err := s.regions.Upsert(ctx, region.UpsertInput{
-		Name:        DefaultTargetProvince,
-		RegionLevel: "provinsi",
-	})
-	if err != nil {
-		return 0, err
-	}
-
-	obsDate := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
-	count := 0
-	for _, b := range LocalBaselineIngredients {
-		ing, err := s.ingredients.UpsertByExternalCode(ctx, ingredient.CreateInput{
-			Name:         b.Name,
-			Category:     b.Category,
-			BaseUnit:     b.BaseUnit,
-			ExternalCode: b.ExternalCode,
-		})
-		if err != nil {
-			return count, err
-		}
-		_, err = s.prices.Upsert(ctx, priceobservation.UpsertInput{
-			IngredientID:     ing.ID,
-			RegionID:         jatim.ID,
-			SourceID:         src.ID,
-			ExternalRecordID: "baseline|" + b.ExternalCode,
-			Price:            b.DefaultPrice,
-			PriceQuantity:    1,
-			PriceUnit:        b.BaseUnit,
-			ObservedAt:       obsDate,
-		})
-		if err != nil {
-			return count, err
-		}
-		count++
-	}
-	return count, nil
 }
 
 type RecommendFilter struct {
@@ -525,7 +445,7 @@ func (s *RecipeBudgetSync) RecommendRecipes(ctx context.Context, filter Recommen
 		Budget:      filter.Budget,
 		Servings:    servings,
 		Region:      targetRegion,
-		SumberHarga: DefaultSourceName + " & " + LocalSourceName,
+		SumberHarga: DefaultSourceName,
 		Total:       len(results),
 		Data:        results,
 	}, nil
@@ -627,7 +547,7 @@ func (s *RecipeBudgetSync) GetRecipeDetail(ctx context.Context, recipeID string,
 		Categories:     recCats,
 		EstimatedCost:  roundTo500(rawTotal),
 		Ingredients:    details,
-		SumberHarga:    DefaultSourceName + " & " + LocalSourceName,
+		SumberHarga:    DefaultSourceName,
 	}, nil
 }
 
@@ -663,7 +583,7 @@ func (s *RecipeBudgetSync) resolveTargetRegions(ctx context.Context, regionID, r
 func (s *RecipeBudgetSync) buildIngredientPriceMap(ctx context.Context, target, fallback *region.Region) (map[string]float64, error) {
 	pricePerUnit := make(map[string]float64)
 
-	// Muat fallback provinsi Jawa Timur dulu (termasuk harga Estimasi Pasar Lokal)
+	// Muat fallback provinsi Jawa Timur dulu (PIHPS Bank Indonesia)
 	if fallback != nil {
 		obs, err := s.prices.ListLatest(ctx, fallback.ID, "")
 		if err != nil {

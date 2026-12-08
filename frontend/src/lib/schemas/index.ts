@@ -10,5 +10,32 @@ export type {
   LoginFormValues,
   RegisterFormValues,
 } from "./auth.schema";
+export {
+  apiRegionSchema,
+  latestPriceItemSchema,
+  latestPricesResponseSchema,
+  priceHistoryPointSchema,
+  priceHistoryResponseSchema,
+  regionsResponseSchema,
+  syncPricesResponseSchema,
+  syncPricesSummarySchema,
+} from "./prices.schema";
+export type {
+  ApiPriceHistoryPoint,
+  ApiRegion,
+  LatestPriceItem,
+  LatestPricesResponse,
+  PriceHistoryResponse,
+  RegionsResponse,
+  SyncPricesResponse,
+} from "./prices.schema";
+export {
+  recommendedRecipeSchema,
+  recommendRecipesResponseSchema,
+} from "./recipes.schema";
+export type {
+  RecommendedRecipe,
+  RecommendRecipesResponse,
+} from "./recipes.schema";
 export { extractFieldErrors } from "./validation";
 export type { FieldErrors } from "./validation";

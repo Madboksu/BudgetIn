@@ -11,34 +11,8 @@ type ParsedIngredient struct {
 	RawName     string
 	Quantity    float64
 	Unit        string
-	MatchKey    string // keyword/code untuk dicocokkan dengan master ingredients
+	MatchKey    string // keyword/code untuk dicocokkan dengan master ingredients PIHPS
 	MatchStatus string // "matched", "pantry_staple", "unmatched"
-}
-
-// LocalBaselineIngredient mendefinisikan bahan umum non-PIHPS (seperti tahu, tempe, ikan, kecap)
-// agar resep rumahan tetap memiliki estimasi biaya yang realistis.
-type LocalBaselineIngredient struct {
-	ExternalCode string
-	Name         string
-	Category     string
-	BaseUnit     string
-	DefaultPrice float64 // Rupiah per 1 BaseUnit
-}
-
-var LocalBaselineIngredients = []LocalBaselineIngredient{
-	{ExternalCode: "local_tahu", Name: "Tahu Putih", Category: "Protein Nabati", BaseUnit: "kg", DefaultPrice: 14000},
-	{ExternalCode: "local_tempe", Name: "Tempe", Category: "Protein Nabati", BaseUnit: "kg", DefaultPrice: 16000},
-	{ExternalCode: "local_ikan", Name: "Ikan Segar", Category: "Ikan & Seafood", BaseUnit: "kg", DefaultPrice: 38000},
-	{ExternalCode: "local_udang", Name: "Udang Segar", Category: "Ikan & Seafood", BaseUnit: "kg", DefaultPrice: 75000},
-	{ExternalCode: "local_kambing", Name: "Daging Kambing", Category: "Daging", BaseUnit: "kg", DefaultPrice: 145000},
-	{ExternalCode: "local_kecap", Name: "Kecap Manis", Category: "Bumbu & Saus", BaseUnit: "kg", DefaultPrice: 28000},
-	{ExternalCode: "local_santan", Name: "Santan Kelapa", Category: "Bumbu & Saus", BaseUnit: "kg", DefaultPrice: 24000},
-	{ExternalCode: "local_tomat", Name: "Tomat Merah", Category: "Sayuran", BaseUnit: "kg", DefaultPrice: 14000},
-	{ExternalCode: "local_wortel", Name: "Wortel", Category: "Sayuran", BaseUnit: "kg", DefaultPrice: 15000},
-	{ExternalCode: "local_kentang", Name: "Kentang", Category: "Sayuran", BaseUnit: "kg", DefaultPrice: 18000},
-	{ExternalCode: "local_sayur", Name: "Sayuran Hijau", Category: "Sayuran", BaseUnit: "kg", DefaultPrice: 12000},
-	{ExternalCode: "local_tepung", Name: "Tepung Terigu", Category: "Bahan Pokok", BaseUnit: "kg", DefaultPrice: 13000},
-	{ExternalCode: "local_mie", Name: "Mie / Bihun", Category: "Bahan Pokok", BaseUnit: "kg", DefaultPrice: 18000},
 }
 
 var knownUnits = map[string]string{
@@ -228,8 +202,8 @@ func parseFractionToken(tok string) (float64, bool) {
 
 // classifyIngredient mengembalikan (matchKey, status):
 // - "pihps:<keyword>" untuk bahan yang ada di PIHPS Bank Indonesia
-// - "local_*" untuk bahan umum non-PIHPS (Estimasi Pasar Lokal)
 // - "" + "pantry_staple" untuk bumbu dasar minor (garam, air, daun salam, dll.)
+// - "" + "unmatched" untuk bahan di luar komoditas PIHPS Bank Indonesia
 func classifyIngredient(rawName string) (string, string) {
 	lower := strings.ToLower(rawName)
 
@@ -288,54 +262,6 @@ func classifyIngredient(rawName string) (string, string) {
 	for _, rule := range pihpsRules {
 		if strings.Contains(lower, rule.matchKeyword) {
 			return rule.pihpsHint, "matched"
-		}
-	}
-
-	// 3. Cek bahan umum non-PIHPS (Estimasi Pasar Lokal)
-	localRules := []struct {
-		keyword string
-		code    string
-	}{
-		{"tahu", "local_tahu"},
-		{"tempe", "local_tempe"},
-		{"udang", "local_udang"},
-		{"kambing", "local_kambing"},
-		{"ikan", "local_ikan"},
-		{"tongkol", "local_ikan"},
-		{"bandeng", "local_ikan"},
-		{"lele", "local_ikan"},
-		{"nila", "local_ikan"},
-		{"gurame", "local_ikan"},
-		{"teri", "local_ikan"},
-		{"kecap", "local_kecap"},
-		{"saus tiram", "local_kecap"},
-		{"saos tiram", "local_kecap"},
-		{"santan", "local_santan"},
-		{"kara", "local_santan"},
-		{"tomat", "local_tomat"},
-		{"wortel", "local_wortel"},
-		{"kentang", "local_kentang"},
-		{"tepung", "local_tepung"},
-		{"maizena", "local_tepung"},
-		{"bihun", "local_mie"},
-		{"soun", "local_mie"},
-		{"mie", "local_mie"},
-		{"mi ", "local_mie"},
-		{"kangkung", "local_sayur"},
-		{"bayam", "local_sayur"},
-		{"kol", "local_sayur"},
-		{"kubis", "local_sayur"},
-		{"sawi", "local_sayur"},
-		{"tauge", "local_sayur"},
-		{"toge", "local_sayur"},
-		{"buncis", "local_sayur"},
-		{"kacang panjang", "local_sayur"},
-		{"labu", "local_sayur"},
-		{"terong", "local_sayur"},
-	}
-	for _, rule := range localRules {
-		if strings.Contains(lower, rule.keyword) {
-			return rule.code, "matched"
 		}
 	}
 

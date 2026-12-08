@@ -1,17 +1,8 @@
 "use client";
 
-import {
-  ChevronDownIcon,
-  CloseIcon,
-  SearchIcon,
-} from "@/components/ui";
+import { ChevronDownIcon, CloseIcon, SearchIcon } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import type {
-  IngredientCategoryId,
-  IngredientCategoryOption,
-  PriceSortId,
-  PriceSortOption,
-} from "@/types/prices";
+import type { PriceSortId, PriceSortOption } from "@/types/prices";
 
 interface PricesFilterBarProps {
   readonly searchQuery: string;
@@ -19,9 +10,9 @@ interface PricesFilterBarProps {
   readonly sortOptions: readonly PriceSortOption[];
   readonly selectedSort: PriceSortId;
   readonly onSortChange: (value: PriceSortId) => void;
-  readonly categories: readonly IngredientCategoryOption[];
-  readonly selectedCategory: IngredientCategoryId;
-  readonly onCategoryChange: (value: IngredientCategoryId) => void;
+  readonly categories: readonly string[];
+  readonly selectedCategory: string;
+  readonly onCategoryChange: (value: string) => void;
 }
 
 export function PricesFilterBar({
@@ -97,21 +88,21 @@ export function PricesFilterBar({
         </div>
       </div>
 
-      {/* Category Pills */}
+      {/* Dynamic Category Pills */}
       <div
         role="tablist"
         aria-label="Filter kategori bahan pangan"
         className="flex items-center gap-2 overflow-x-auto pb-1"
       >
         {categories.map((category) => {
-          const isActive = category.id === selectedCategory;
+          const isActive = category === selectedCategory;
           return (
             <button
-              key={category.id}
+              key={category}
               type="button"
               role="tab"
               aria-selected={isActive}
-              onClick={() => onCategoryChange(category.id)}
+              onClick={() => onCategoryChange(category)}
               className={cn(
                 "shrink-0 cursor-pointer rounded-full border px-4 py-1.5 text-xs font-medium whitespace-nowrap transition-colors duration-150",
                 "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary",
@@ -120,7 +111,7 @@ export function PricesFilterBar({
                   : "border-border-subtle bg-surface text-ink-secondary hover:border-brand-border hover:bg-brand-soft/40 hover:text-ink-primary",
               )}
             >
-              {category.label}
+              {category}
             </button>
           );
         })}

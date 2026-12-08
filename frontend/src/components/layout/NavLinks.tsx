@@ -31,7 +31,9 @@ export function NavLinks({
     >
       {items.map((item) => {
         const isActive =
-          item.href === "/" ? pathname === "/" : pathname === item.href;
+          item.href === "/"
+            ? pathname === "/"
+            : pathname === item.href || pathname.startsWith(`${item.href}/`);
 
         return (
           <li
