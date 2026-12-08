@@ -9,51 +9,65 @@ export interface ActionLink {
 }
 
 export interface HeroContentData {
-  readonly headlinePrefix: string;
-  readonly headlineLead: string;
-  readonly headlineAccent: string;
+  readonly headlineStart: string;
+  readonly headlineHighlight: string;
+  readonly headlineEnd: string;
   readonly descriptionLines: readonly string[];
   readonly primaryCta: ActionLink;
-  readonly secondaryCta: ActionLink;
-  readonly visual: {
-    readonly src: string;
-    readonly alt: string;
-    readonly width: number;
-    readonly height: number;
-  };
 }
 
-export type StatAccent = "brand" | "neutral";
-
-export interface HeroStatItem {
+export interface FeaturedRecipe {
   readonly id: string;
-  readonly value: string;
-  readonly label: string;
-  readonly accent: StatAccent;
+  readonly badge: string;
+  readonly title: string;
+  readonly estimatedCost: number;
+  readonly durationMinutes: number;
+  readonly servings: number;
+  readonly imageSrc: string;
+  readonly imageAlt: string;
+  readonly href: string;
 }
 
-export type PriceSourceType = "official" | "community";
+export type PriceDeltaStatus = "down" | "up" | "stable";
 
-export type PriceTrendDirection = "stable" | "up" | "down";
-
-export interface IngredientPriceItem {
+export interface IngredientMarketItem {
   readonly id: string;
-  readonly ingredientName: string;
+  readonly name: string;
+  readonly unitLabel: string;
   readonly price: number;
-  readonly unit: string;
-  readonly sourceType: PriceSourceType;
-  readonly sourceLabel: string;
-  readonly trendDirection?: PriceTrendDirection;
-  readonly trendPercent?: number;
-  readonly marketName?: string;
-  readonly isVerified?: boolean;
-  readonly isHighlighted?: boolean;
+  readonly deltaStatus: PriceDeltaStatus;
+  readonly deltaAmount: number;
+  readonly imageSrc: string;
+  readonly imageAlt: string;
 }
 
-export interface DailyPricesSnapshot {
-  readonly titlePrefix: string;
+export interface IngredientPricesSectionData {
+  readonly title: string;
   readonly regionName: string;
-  readonly observedDateLabel: string;
+  readonly subtitle: string;
   readonly viewAllAction: ActionLink;
-  readonly items: readonly IngredientPriceItem[];
+  readonly items: readonly IngredientMarketItem[];
+}
+
+export type RecipeFilterId = "all" | "under-25k" | "25k-50k" | "quick";
+
+export interface RecipeFilterTab {
+  readonly id: RecipeFilterId;
+  readonly label: string;
+}
+
+export interface RecipeInspirationItem {
+  readonly id: string;
+  readonly title: string;
+  readonly durationMinutes: number;
+  readonly servings: number;
+  readonly estimatedCost: number;
+  readonly imageSrc: string;
+  readonly imageAlt: string;
+  readonly href: string;
+}
+
+export interface FooterColumn {
+  readonly heading: string;
+  readonly links: readonly NavLinkItem[];
 }

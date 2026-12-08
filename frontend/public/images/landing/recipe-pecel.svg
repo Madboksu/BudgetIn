@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" fill="none" role="img" aria-label="Nasi Pecel Sayur dan Tempe">
+  <rect width="640" height="420" fill="#D5B895" />
+  <ellipse cx="324" cy="212" rx="192" ry="138" fill="#2B1D0E" opacity="0.2" />
+  <ellipse cx="320" cy="200" rx="188" ry="132" fill="#FAF8F3" stroke="#E4DDD0" stroke-width="6" />
+  <!-- Banana leaf lining -->
+  <ellipse cx="320" cy="200" rx="160" ry="110" fill="#4D8C3D" />
+  <ellipse cx="320" cy="200" rx="148" ry="98" fill="#5EA34B" />
+  <!-- Rice mound -->
+  <circle cx="242" cy="196" r="58" fill="#FFFDF9" />
+  <!-- Boiled greens & peanut sauce -->
+  <ellipse cx="358" cy="180" rx="64" ry="46" fill="#2E6F2B" />
+  <ellipse cx="352" cy="186" rx="54" ry="34" fill="#9E5520" />
+  <ellipse cx="348" cy="182" rx="40" ry="22" fill="#B96A2A" />
+  <!-- Fried tempe & peyek -->
+  <rect x="290" y="222" width="76" height="40" rx="8" transform="rotate(-8 290 222)" fill="#D98D38" stroke="#A6611A" stroke-width="2" />
+  <ellipse cx="426" cy="228" rx="46" ry="28" fill="#F2D194" stroke="#D2A760" stroke-width="2.5" />
+  <circle cx="416" cy="226" r="4" fill="#8D5120" />
+  <circle cx="436" cy="232" r="4" fill="#8D5120" />
+</svg>

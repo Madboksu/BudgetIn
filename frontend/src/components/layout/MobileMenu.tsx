@@ -1,36 +1,30 @@
 "use client";
 
 import { useState } from "react";
-import { CloseIcon, MenuIcon } from "@/components/ui";
-import type { ActionLink, NavLinkItem } from "@/types/landing";
-import { NavbarActions } from "./NavbarActions";
+import { Button, CloseIcon, MenuIcon } from "@/components/ui";
+import { ROUTES } from "@/lib/routes";
+import type { NavLinkItem } from "@/types/landing";
 import { NavLinks } from "./NavLinks";
 import { SearchBar } from "./SearchBar";
 
 interface MobileMenuProps {
   readonly navLinks: readonly NavLinkItem[];
-  readonly loginAction: ActionLink;
-  readonly createMenuAction: ActionLink;
 }
 
-export function MobileMenu({
-  navLinks,
-  loginAction,
-  createMenuAction,
-}: MobileMenuProps) {
+export function MobileMenu({ navLinks }: MobileMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
 
   const closeMenu = () => setIsOpen(false);
 
   return (
-    <div className="lg:hidden">
+    <div className="md:hidden">
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
         aria-controls="mobile-navigation-drawer"
         aria-label={isOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
-        className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border-subtle bg-surface text-ink-primary transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+        className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-border-subtle bg-surface text-ink-primary transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
       >
         {isOpen ? <CloseIcon /> : <MenuIcon />}
       </button>
@@ -42,6 +36,7 @@ export function MobileMenu({
         >
           <div className="mx-auto flex max-w-[1280px] flex-col gap-4">
             <SearchBar />
+
             <nav aria-label="Navigasi mobile">
               <NavLinks
                 items={navLinks}
@@ -49,13 +44,26 @@ export function MobileMenu({
                 onNavigate={closeMenu}
               />
             </nav>
-            <div className="border-t border-border-subtle pt-4">
-              <NavbarActions
-                loginAction={loginAction}
-                createMenuAction={createMenuAction}
-                fullWidth
-                onActionClick={closeMenu}
-              />
+
+            <div className="grid grid-cols-1 gap-2.5 border-t border-border-subtle pt-4 sm:grid-cols-2">
+              <Button
+                href={ROUTES.login}
+                variant="outline"
+                size="md"
+                onClick={closeMenu}
+                className="w-full border-border-subtle"
+              >
+                Masuk
+              </Button>
+              <Button
+                href={ROUTES.register}
+                variant="primary"
+                size="md"
+                onClick={closeMenu}
+                className="w-full"
+              >
+                Daftar
+              </Button>
             </div>
           </div>
         </div>

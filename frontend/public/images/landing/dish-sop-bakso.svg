@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 280" fill="none" role="img" aria-label="Sop Bakso Sosis">
+  <rect width="400" height="280" fill="#DCC7AF" />
+  <ellipse cx="204" cy="148" rx="124" ry="96" fill="#291D12" opacity="0.18" />
+  <ellipse cx="200" cy="140" rx="120" ry="92" fill="#FAF8F5" stroke="#E2D9CB" stroke-width="5" />
+  <!-- Clear savory soup broth -->
+  <ellipse cx="200" cy="140" rx="102" ry="76" fill="#E8CFA0" />
+  <ellipse cx="200" cy="140" rx="92" ry="66" fill="#F1DCB4" />
+  <!-- Meatballs (bakso) -->
+  <circle cx="164" cy="128" r="22" fill="#9E8B7A" stroke="#7D6B5B" stroke-width="2.5" />
+  <circle cx="216" cy="120" r="22" fill="#948170" stroke="#756354" stroke-width="2.5" />
+  <circle cx="192" cy="166" r="21" fill="#A38F7E" stroke="#827060" stroke-width="2.5" />
+  <!-- Sausage slices -->
+  <ellipse cx="244" cy="154" rx="22" ry="15" transform="rotate(18 244 154)" fill="#D96B52" stroke="#B54F38" stroke-width="2" />
+  <ellipse cx="144" cy="162" rx="18" ry="13" transform="rotate(-16 144 162)" fill="#D96B52" stroke="#B54F38" stroke-width="2" />
+  <!-- Carrot rounds & celery greens -->
+  <circle cx="188" cy="108" r="10" fill="#F97316" />
+  <circle cx="232" cy="176" r="9" fill="#FB923C" />
+  <circle cx="176" cy="148" r="5" fill="#22C55E" />
+  <circle cx="222" cy="144" r="5" fill="#16A34A" />
+  <circle cx="202" cy="134" r="4.5" fill="#4ADE80" />
+</svg>

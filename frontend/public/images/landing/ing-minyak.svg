@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" fill="none" role="img" aria-label="Minyak Goreng 1L">
+  <rect width="320" height="240" fill="#FFFFFF" />
+  <ellipse cx="160" cy="212" rx="48" ry="10" fill="#E7E5E4" />
+  <!-- Bottle cap -->
+  <rect x="142" y="24" width="36" height="18" rx="5" fill="#EA580C" />
+  <!-- Bottle neck -->
+  <path d="M146 42H174L184 72H136L146 42Z" fill="#FEF08A" stroke="#EAB308" stroke-width="2" />
+  <!-- Bottle body -->
+  <rect x="122" y="70" width="76" height="140" rx="16" fill="#FACC15" stroke="#CA8A04" stroke-width="2.5" />
+  <!-- Ridges / oil sheen -->
+  <rect x="132" y="84" width="12" height="110" rx="6" fill="#FEF9C3" opacity="0.65" />
+  <!-- Bottle label -->
+  <rect x="126" y="106" width="68" height="58" rx="6" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.5" />
+  <circle cx="160" cy="126" r="10" fill="#F47B20" />
+  <rect x="138" y="142" width="44" height="6" rx="3" fill="#78350F" opacity="0.7" />
+  <rect x="146" y="152" width="28" height="4" rx="2" fill="#B45309" opacity="0.55" />
+</svg>

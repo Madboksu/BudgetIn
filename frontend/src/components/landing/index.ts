@@ -1,7 +1,8 @@
-export { DailyPricesSection } from "./DailyPricesSection";
 export { HeroContent } from "./HeroContent";
+export { HeroRecipeCarousel } from "./HeroRecipeCarousel";
 export { HeroSection } from "./HeroSection";
-export { HeroStats } from "./HeroStats";
-export { HeroVisual } from "./HeroVisual";
-export { PriceCard } from "./PriceCard";
-export { StatCard } from "./StatCard";
+export { IngredientPriceCard } from "./IngredientPriceCard";
+export { IngredientPricesSection } from "./IngredientPricesSection";
+export { RecipeCard } from "./RecipeCard";
+export { RecipeFilterTabs } from "./RecipeFilterTabs";
+export { RecipeInspirationSection } from "./RecipeInspirationSection";

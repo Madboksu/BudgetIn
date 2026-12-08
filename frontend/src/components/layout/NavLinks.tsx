@@ -24,13 +24,14 @@ export function NavLinks({
     <ul
       className={cn(
         orientation === "horizontal"
-          ? "flex items-center gap-7"
+          ? "flex items-center justify-center gap-8"
           : "flex flex-col gap-1",
         className,
       )}
     >
       {items.map((item) => {
-        const isActive = item.href === "/" ? pathname === "/" : pathname === item.href;
+        const isActive =
+          item.href === "/" ? pathname === "/" : pathname === item.href;
 
         return (
           <li key={item.href}>
@@ -41,10 +42,19 @@ export function NavLinks({
               className={cn(
                 "text-sm font-medium transition-colors duration-150",
                 "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-primary",
-                orientation === "vertical" && "block rounded-lg px-3 py-2",
-                isActive
-                  ? "font-semibold text-brand-primary"
-                  : "text-ink-secondary hover:text-ink-primary",
+                orientation === "horizontal"
+                  ? cn(
+                      "inline-flex items-center border-b-2 px-1 py-3",
+                      isActive
+                        ? "border-brand-primary font-semibold text-brand-primary"
+                        : "border-transparent text-ink-secondary hover:text-ink-primary",
+                    )
+                  : cn(
+                      "block rounded-lg px-3 py-2",
+                      isActive
+                        ? "bg-brand-soft font-semibold text-brand-primary"
+                        : "text-ink-secondary hover:bg-surface-muted hover:text-ink-primary",
+                    ),
               )}
             >
               {item.label}

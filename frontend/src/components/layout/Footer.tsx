@@ -1,0 +1,38 @@
+import Link from "next/link";
+import { BrandLogo, Container } from "@/components/ui";
+import { FOOTER_COLUMNS, FOOTER_TAGLINE } from "@/data/landing.mock";
+
+export function Footer() {
+  return (
+    <footer className="mt-auto border-t border-border-subtle bg-canvas py-10">
+      <Container>
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-12">
+          <div className="sm:col-span-6">
+            <BrandLogo />
+            <p className="mt-2 text-xs text-ink-muted">{FOOTER_TAGLINE}</p>
+          </div>
+
+          {FOOTER_COLUMNS.map((column) => (
+            <div key={column.heading} className="sm:col-span-3">
+              <h2 className="text-xs font-bold tracking-tight text-ink-primary">
+                {column.heading}
+              </h2>
+              <ul className="mt-3 space-y-2">
+                {column.links.map((link) => (
+                  <li key={link.href + link.label}>
+                    <Link
+                      href={link.href}
+                      className="text-xs text-ink-secondary transition-colors hover:text-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </Container>
+    </footer>
+  );
+}

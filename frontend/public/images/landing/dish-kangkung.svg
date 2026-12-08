@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 280" fill="none" role="img" aria-label="Tumis Kangkung dan Telur Dadar">
+  <rect width="400" height="280" fill="#E3D4BE" />
+  <ellipse cx="204" cy="148" rx="126" ry="96" fill="#241A10" opacity="0.16" />
+  <ellipse cx="200" cy="140" rx="122" ry="92" fill="#FFFFFF" stroke="#E4DDD2" stroke-width="5" />
+  <!-- Stir-fried water spinach (left half) -->
+  <ellipse cx="156" cy="144" rx="58" ry="54" fill="#2E7D32" />
+  <path d="M122 126C142 118 168 122 188 134M116 146C140 138 166 144 186 156M128 166C148 160 172 164 188 172" stroke="#1B5E20" stroke-width="6" stroke-linecap="round" />
+  <circle cx="144" cy="136" r="4.5" fill="#EF4444" />
+  <circle cx="168" cy="156" r="4.5" fill="#EF4444" />
+  <!-- Golden folded omelet (right half) -->
+  <path d="M196 92C258 92 288 122 288 150C288 184 252 198 196 192C186 164 186 120 196 92Z" fill="#F4B942" stroke="#D99422" stroke-width="3" />
+  <ellipse cx="236" cy="138" rx="14" ry="8" transform="rotate(-14 236 138)" fill="#C97D16" opacity="0.45" />
+  <circle cx="224" cy="156" r="4" fill="#22C55E" />
+  <circle cx="252" cy="146" r="3.5" fill="#EF4444" />
+</svg>

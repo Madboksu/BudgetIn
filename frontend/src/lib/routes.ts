@@ -3,9 +3,8 @@ export const ROUTES = {
   login: "/login",
   register: "/register",
   terms: "/terms",
-  prices: "/#harga-bahan",
+  prices: "/ingredient-prices",
   recipes: "/#resep",
-  planner: "/#buat-menu",
 } as const;
 
 export type AppRoute = (typeof ROUTES)[keyof typeof ROUTES];

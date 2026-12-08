@@ -1,3 +1,8 @@
+export type {
+  LoginFormValues,
+  RegisterFormValues,
+} from "@/lib/schemas/auth.schema";
+
 export type AuthPanelTone = "dark" | "brand";
 
 export interface AuthPanelContent {
@@ -15,19 +20,4 @@ export interface AuthPanelContent {
 export interface RegionOption {
   readonly value: string;
   readonly label: string;
-}
-
-export interface LoginFormValues {
-  readonly identifier: string;
-  readonly password: string;
-  readonly rememberMe: boolean;
-}
-
-export interface RegisterFormValues {
-  readonly fullName: string;
-  readonly email: string;
-  readonly password: string;
-  readonly confirmPassword: string;
-  readonly region: string;
-  readonly acceptTerms: boolean;
 }

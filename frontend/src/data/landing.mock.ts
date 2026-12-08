@@ -1,10 +1,13 @@
 import { ROUTES } from "@/lib/routes";
 import type {
   ActionLink,
-  DailyPricesSnapshot,
+  FeaturedRecipe,
+  FooterColumn,
   HeroContentData,
-  HeroStatItem,
+  IngredientPricesSectionData,
   NavLinkItem,
+  RecipeFilterTab,
+  RecipeInspirationItem,
 } from "@/types/landing";
 
 export const NAV_LINKS: readonly NavLinkItem[] = [
@@ -13,120 +16,206 @@ export const NAV_LINKS: readonly NavLinkItem[] = [
   { label: "Recipes", href: ROUTES.recipes },
 ];
 
-export const NAV_ACTIONS: {
-  readonly login: ActionLink;
-  readonly createMenu: ActionLink;
+export const HEADER_ACTIONS: {
+  readonly account: ActionLink;
 } = {
-  login: { label: "Login", href: ROUTES.login },
-  createMenu: { label: "Buat Menu", href: ROUTES.planner },
+  account: { label: "Masuk", href: ROUTES.login },
 };
 
-export const SEARCH_PLACEHOLDER = "Search • Check prices or find a recipe...";
+export const SEARCH_PLACEHOLDER = "Cari harga bahan atau resep...";
 
 export const HERO_CONTENT: HeroContentData = {
-  headlinePrefix: "Ready to cook smart",
-  headlineLead: "on your",
-  headlineAccent: "daily budget?",
+  headlineStart: "Ready to",
+  headlineHighlight: "cook",
+  headlineEnd: "something?",
   descriptionLines: [
-    "Susun sarapan, siang & malam sesuai budget harianmu.",
-    "Data harga resmi SISKAPERBAPO + kontribusi warga lokal.",
+    "Rencanakan menu masakan sesuai budget belanja hari ini.",
+    "Mudah, hemat, dan praktis untuk 1x masak.",
   ],
   primaryCta: {
-    label: "Let's Cook Now",
-    href: ROUTES.planner,
-  },
-  secondaryCta: {
-    label: "Cek Harga Bahan",
-    href: ROUTES.prices,
-  },
-  visual: {
-    src: "/images/hero-placeholder.svg",
-    alt: "Ilustrasi dummy perencanaan menu harian hemat BudgetIn",
-    width: 600,
-    height: 440,
+    label: "Let's Cook",
+    href: ROUTES.recipes,
   },
 };
 
-export const HERO_STATS: readonly HeroStatItem[] = [
+export const FEATURED_RECIPES: readonly FeaturedRecipe[] = [
   {
-    id: "alternatives",
-    value: "5 Alternatif",
-    label: "Paket 3 waktu makan / hari",
-    accent: "brand",
+    id: "rawon-daging-sapi",
+    badge: "Selection of the Day",
+    title: "Rawon Daging Sapi Gurih",
+    estimatedCost: 32000,
+    durationMinutes: 35,
+    servings: 3,
+    imageSrc: "/images/landing/recipe-rawon.svg",
+    imageAlt: "Ilustrasi semangkuk Rawon Daging Sapi Gurih dengan telur asin dan tauge",
+    href: ROUTES.recipes,
   },
   {
-    id: "official-source",
-    value: "SISKAPERBAPO",
-    label: "Data harga resmi Jawa Timur",
-    accent: "neutral",
+    id: "soto-ayam-lamongan",
+    badge: "Favorit Hemat",
+    title: "Soto Ayam Lamongan Koya",
+    estimatedCost: 26500,
+    durationMinutes: 30,
+    servings: 3,
+    imageSrc: "/images/landing/recipe-soto.svg",
+    imageAlt: "Ilustrasi semangkuk Soto Ayam Lamongan kuah kuning hangat",
+    href: ROUTES.recipes,
   },
   {
-    id: "community-reports",
-    value: "+1.240 Laporan",
-    label: "Kontribusi harga tervalidasi",
-    accent: "neutral",
+    id: "pecel-sayur-komplit",
+    badge: "Menu Cepat",
+    title: "Nasi Pecel Sayur & Tempe",
+    estimatedCost: 18500,
+    durationMinutes: 15,
+    servings: 2,
+    imageSrc: "/images/landing/recipe-pecel.svg",
+    imageAlt: "Ilustrasi sepiring Nasi Pecel Sayur dengan bumbu kacang dan tempe",
+    href: ROUTES.recipes,
+  },
+  {
+    id: "tahu-telor-surabaya",
+    badge: "Budget Friendly",
+    title: "Tahu Telor Bumbu Petis",
+    estimatedCost: 16000,
+    durationMinutes: 15,
+    servings: 2,
+    imageSrc: "/images/landing/recipe-tahu-telor.svg",
+    imageAlt: "Ilustrasi sepiring Tahu Telor Surabaya dengan saus petis dan tauge",
+    href: ROUTES.recipes,
   },
 ];
 
-export const DAILY_PRICES_MOCK: DailyPricesSnapshot = {
-  titlePrefix: "Harga Bahan Pangan Hari Ini",
+export const INGREDIENT_PRICES_DATA: IngredientPricesSectionData = {
+  title: "Pantau Harga Bahan Terkini",
   regionName: "Surabaya",
-  observedDateLabel: "07 Des 2026",
+  subtitle: "Update hari ini • pasar sekitar",
   viewAllAction: {
-    label: "Lihat Semua & Lapor Harga",
+    label: "Lihat Semua Bahan",
     href: ROUTES.prices,
   },
   items: [
     {
       id: "beras-medium",
-      ingredientName: "Beras Medium",
-      price: 15800,
-      unit: "kg",
-      sourceType: "official",
-      sourceLabel: "Resmi SISKAPERBAPO",
-      trendDirection: "stable",
-      trendPercent: 0,
+      name: "Beras Medium",
+      unitLabel: "1 Kg",
+      price: 14500,
+      deltaStatus: "down",
+      deltaAmount: 300,
+      imageSrc: "/images/landing/ing-beras.svg",
+      imageAlt: "Ilustrasi karung beras putih medium",
     },
     {
-      id: "telur-ayam-ras",
-      ingredientName: "Telur Ayam Ras",
-      price: 28500,
-      unit: "kg",
-      sourceType: "official",
-      sourceLabel: "Resmi SISKAPERBAPO",
-      trendDirection: "down",
-      trendPercent: -1.2,
+      id: "telur-ayam",
+      name: "Telur Ayam",
+      unitLabel: "1 Kg",
+      price: 27200,
+      deltaStatus: "up",
+      deltaAmount: 500,
+      imageSrc: "/images/landing/ing-telur.svg",
+      imageAlt: "Ilustrasi keranjang telur ayam ras segar",
     },
     {
-      id: "minyak-goreng",
-      ingredientName: "Minyak Goreng",
-      price: 17000,
-      unit: "L",
-      sourceType: "official",
-      sourceLabel: "Resmi SISKAPERBAPO",
-      trendDirection: "stable",
-      trendPercent: 0,
+      id: "daging-ayam",
+      name: "Daging Ayam",
+      unitLabel: "1 Kg",
+      price: 35000,
+      deltaStatus: "stable",
+      deltaAmount: 0,
+      imageSrc: "/images/landing/ing-ayam.svg",
+      imageAlt: "Ilustrasi potongan daging ayam segar di talenan",
     },
     {
       id: "cabai-rawit",
-      ingredientName: "Cabai Rawit",
-      price: 40000,
-      unit: "kg",
-      sourceType: "community",
-      sourceLabel: "Kontribusi Warga",
-      marketName: "Psr Wonokromo",
-      isVerified: true,
-      isHighlighted: true,
+      name: "Cabai Rawit",
+      unitLabel: "100g",
+      price: 8000,
+      deltaStatus: "up",
+      deltaAmount: 1200,
+      imageSrc: "/images/landing/ing-cabai.svg",
+      imageAlt: "Ilustrasi mangkuk cabai rawit merah segar",
     },
     {
-      id: "bawang-merah",
-      ingredientName: "Bawang Merah",
-      price: 34000,
-      unit: "kg",
-      sourceType: "official",
-      sourceLabel: "Resmi SISKAPERBAPO",
-      trendDirection: "up",
-      trendPercent: 2.1,
+      id: "minyak-goreng",
+      name: "Minyak Goreng",
+      unitLabel: "1L",
+      price: 16500,
+      deltaStatus: "down",
+      deltaAmount: 200,
+      imageSrc: "/images/landing/ing-minyak.svg",
+      imageAlt: "Ilustrasi botol minyak goreng kemasan 1 liter",
     },
   ],
 };
+
+export const RECIPE_INSPIRATION_HEADING = "Inspirasi Menu Hemat Hari Ini";
+
+export const RECIPE_FILTER_TABS: readonly RecipeFilterTab[] = [
+  { id: "all", label: "Semua" },
+  { id: "under-25k", label: "Di bawah Rp 25rb" },
+  { id: "25k-50k", label: "Rp 25rb - Rp 50rb" },
+  { id: "quick", label: "Cepat Masak" },
+];
+
+export const RECIPE_INSPIRATIONS: readonly RecipeInspirationItem[] = [
+  {
+    id: "sayur-lodeh-tempe",
+    title: "Sayur Lodeh & Tempe Goreng",
+    durationMinutes: 20,
+    servings: 2,
+    estimatedCost: 21000,
+    imageSrc: "/images/landing/dish-lodeh.svg",
+    imageAlt: "Ilustrasi semangkuk Sayur Lodeh dan Tempe Goreng renyah",
+    href: ROUTES.recipes,
+  },
+  {
+    id: "ayam-kecap-pedas",
+    title: "Ayam Kecap Pedas",
+    durationMinutes: 25,
+    servings: 3,
+    estimatedCost: 38500,
+    imageSrc: "/images/landing/dish-ayam-kecap.svg",
+    imageAlt: "Ilustrasi sepiring Ayam Kecap Pedas dengan irisan cabai",
+    href: ROUTES.recipes,
+  },
+  {
+    id: "tumis-kangkung-telur",
+    title: "Tumis Kangkung & Telur Dadar",
+    durationMinutes: 15,
+    servings: 2,
+    estimatedCost: 16000,
+    imageSrc: "/images/landing/dish-kangkung.svg",
+    imageAlt: "Ilustrasi Tumis Kangkung segar dan Telur Dadar keemasan",
+    href: ROUTES.recipes,
+  },
+  {
+    id: "sop-bakso-sosis",
+    title: "Sop Bakso Sosis",
+    durationMinutes: 20,
+    servings: 3,
+    estimatedCost: 29000,
+    imageSrc: "/images/landing/dish-sop-bakso.svg",
+    imageAlt: "Ilustrasi semangkuk Sop Bakso Sosis hangat dengan wortel",
+    href: ROUTES.recipes,
+  },
+];
+
+export const FOOTER_TAGLINE = "Masak hemat, belanja cermat.";
+
+export const FOOTER_COLUMNS: readonly FooterColumn[] = [
+  {
+    heading: "Navigasi",
+    links: [
+      { label: "Home", href: ROUTES.home },
+      { label: "Ingredient Prices", href: ROUTES.prices },
+      { label: "Recipes", href: ROUTES.recipes },
+    ],
+  },
+  {
+    heading: "Bantuan",
+    links: [
+      { label: "Masuk Akun", href: ROUTES.login },
+      { label: "Daftar Akun", href: ROUTES.register },
+      { label: "Syarat & Ketentuan", href: ROUTES.terms },
+    ],
+  },
+];

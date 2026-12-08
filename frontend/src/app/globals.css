@@ -1,18 +1,24 @@
 @import "tailwindcss";
 
 :root {
-  --surface-canvas: #fafafa;
+  --surface-canvas: #fbf9f6;
   --surface-card: #ffffff;
-  --surface-muted: #f5f6f8;
-  --ink-primary: #141414;
-  --ink-secondary: #52525b;
-  --ink-muted: #71717a;
-  --brand-primary: #f95b1a;
-  --brand-primary-hover: #e04b0e;
-  --brand-soft: #fff4ee;
-  --brand-border: #fdba9a;
-  --border-subtle: #e7e8ec;
-  --border-strong: #1f242d;
+  --surface-muted: #f5f3ef;
+  --ink-primary: #1c1917;
+  --ink-secondary: #57534e;
+  --ink-muted: #78716c;
+  --brand-primary: #f47b20;
+  --brand-primary-hover: #df6910;
+  --brand-soft: #fff4ea;
+  --brand-border: #f7c79c;
+  --border-subtle: #eae6e0;
+  --border-strong: #292524;
+  --status-down-bg: #e7f7ee;
+  --status-down-ink: #15803d;
+  --status-up-bg: #feecec;
+  --status-up-ink: #dc2626;
+  --status-flat-bg: #f3f2ef;
+  --status-flat-ink: #57534e;
 }
 
 @theme inline {
@@ -28,6 +34,12 @@
   --color-brand-border: var(--brand-border);
   --color-border-subtle: var(--border-subtle);
   --color-border-strong: var(--border-strong);
+  --color-status-down-bg: var(--status-down-bg);
+  --color-status-down-ink: var(--status-down-ink);
+  --color-status-up-bg: var(--status-up-bg);
+  --color-status-up-ink: var(--status-up-ink);
+  --color-status-flat-bg: var(--status-flat-bg);
+  --color-status-flat-ink: var(--status-flat-ink);
 
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;

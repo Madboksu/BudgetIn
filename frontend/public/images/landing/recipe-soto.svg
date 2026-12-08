@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" fill="none" role="img" aria-label="Soto Ayam Lamongan Koya">
+  <defs>
+    <linearGradient id="sotoBg" x1="0" y1="0" x2="640" y2="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D7B793" />
+      <stop offset="100%" stop-color="#A87D52" />
+    </linearGradient>
+    <radialGradient id="sotoBroth" cx="50%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#F6C84C" />
+      <stop offset="75%" stop-color="#DCA022" />
+      <stop offset="100%" stop-color="#B87E14" />
+    </radialGradient>
+  </defs>
+  <rect width="640" height="420" fill="url(#sotoBg)" />
+  <ellipse cx="324" cy="214" rx="188" ry="136" fill="#291D12" opacity="0.22" />
+  <ellipse cx="320" cy="200" rx="182" ry="130" fill="#FFFFFF" stroke="#E8E1D5" stroke-width="6" />
+  <ellipse cx="320" cy="198" rx="162" ry="112" fill="url(#sotoBroth)" />
+
+  <!-- Shredded chicken & glass noodles -->
+  <path d="M235 190C260 165 305 162 340 184M255 212C290 194 345 196 385 214M272 162C312 148 360 154 395 174" stroke="#FFF4D6" stroke-width="5" stroke-linecap="round" />
+  <rect x="268" y="160" width="68" height="22" rx="11" fill="#F2E2C4" />
+  <rect x="314" y="188" width="76" height="24" rx="12" fill="#E9D2AD" />
+  <rect x="252" y="204" width="62" height="20" rx="10" fill="#F2E2C4" />
+
+  <!-- Boiled egg -->
+  <ellipse cx="222" cy="176" rx="34" ry="42" transform="rotate(-16 222 176)" fill="#FFFFFF" />
+  <circle cx="223" cy="178" r="18" fill="#F59E0B" />
+
+  <!-- Koya & green scallion -->
+  <circle cx="380" cy="154" r="24" fill="#E8B96B" opacity="0.9" />
+  <circle cx="305" cy="144" r="5" fill="#22C55E" />
+  <circle cx="332" cy="148" r="4.5" fill="#16A34A" />
+  <circle cx="354" cy="222" r="5" fill="#22C55E" />
+</svg>

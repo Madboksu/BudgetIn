@@ -1,29 +1,27 @@
 import { Container } from "@/components/ui";
-import type { HeroContentData, HeroStatItem } from "@/types/landing";
+import type { FeaturedRecipe, HeroContentData } from "@/types/landing";
 import { HeroContent } from "./HeroContent";
-import { HeroStats } from "./HeroStats";
-import { HeroVisual } from "./HeroVisual";
+import { HeroRecipeCarousel } from "./HeroRecipeCarousel";
 
 interface HeroSectionProps {
   readonly content: HeroContentData;
-  readonly stats: readonly HeroStatItem[];
+  readonly featuredRecipes: readonly FeaturedRecipe[];
 }
 
-export function HeroSection({ content, stats }: HeroSectionProps) {
+export function HeroSection({ content, featuredRecipes }: HeroSectionProps) {
   return (
     <section
       aria-labelledby="hero-heading"
-      className="pt-10 pb-10 lg:pt-14 lg:pb-12"
+      className="pt-8 pb-10 sm:pt-10 sm:pb-12 lg:pt-12 lg:pb-14"
     >
       <Container>
-        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
-          <div className="lg:col-span-6">
+        <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
+          <div className="lg:col-span-5">
             <HeroContent content={content} />
-            <HeroStats items={stats} />
           </div>
 
-          <div className="lg:col-span-6">
-            <HeroVisual visual={content.visual} />
+          <div className="lg:col-span-7">
+            <HeroRecipeCarousel recipes={featuredRecipes} />
           </div>
         </div>
       </Container>

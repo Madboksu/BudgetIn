@@ -1,4 +1,4 @@
-import type { IngredientPriceItem } from "@/types/landing";
+import type { PriceDeltaStatus } from "@/types/landing";
 
 const idrNumberFormatter = new Intl.NumberFormat("id-ID");
 
@@ -6,27 +6,22 @@ export function formatRupiah(amount: number): string {
   return `Rp ${idrNumberFormatter.format(amount)}`;
 }
 
-export function formatPricePerUnit(price: number, unit: string): string {
-  return `${formatRupiah(price)}/${unit}`;
+export function formatPriceDelta(
+  status: PriceDeltaStatus,
+  deltaAmount: number,
+): string {
+  if (status === "stable" || deltaAmount === 0) {
+    return "Tetap";
+  }
+
+  const formatted = formatRupiah(Math.abs(deltaAmount));
+  return status === "down" ? `- ${formatted}` : `+ ${formatted}`;
 }
 
-export function formatTrendLabel(item: IngredientPriceItem): string {
-  if (item.sourceType === "community") {
-    return item.marketName ?? "Pasar Lokal";
-  }
+export function formatDuration(minutes: number): string {
+  return `${minutes} mnt`;
+}
 
-  const percent = item.trendPercent ?? 0;
-  const formattedPercent = Math.abs(percent).toLocaleString("id-ID", {
-    maximumFractionDigits: 1,
-  });
-
-  switch (item.trendDirection) {
-    case "down":
-      return `Turun -${formattedPercent}%`;
-    case "up":
-      return `Naik +${formattedPercent}%`;
-    case "stable":
-    default:
-      return `Stabil ${formattedPercent}%`;
-  }
+export function formatServings(servings: number): string {
+  return `${servings} Porsi`;
 }

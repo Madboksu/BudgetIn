@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" fill="none" role="img" aria-label="Daging Ayam">
+  <rect width="320" height="240" fill="#F2E8DC" />
+  <!-- Wooden cutting board -->
+  <rect x="34" y="44" width="252" height="160" rx="18" fill="#C99663" stroke="#A67443" stroke-width="3" />
+  <rect x="44" y="54" width="232" height="140" rx="12" fill="#D4A371" />
+  <!-- Chicken drumsticks & breast -->
+  <ellipse cx="122" cy="112" rx="44" ry="30" transform="rotate(-16 122 112)" fill="#F3C1A8" stroke="#DF9F83" stroke-width="2" />
+  <rect x="70" y="120" width="24" height="12" rx="6" transform="rotate(-24 70 120)" fill="#FAF4EC" />
+  <ellipse cx="196" cy="108" rx="46" ry="32" transform="rotate(12 196 108)" fill="#F5C8B1" stroke="#E0A58A" stroke-width="2" />
+  <ellipse cx="164" cy="152" rx="48" ry="28" transform="rotate(-6 164 152)" fill="#F1BAA0" stroke="#DC9B7E" stroke-width="2" />
+  <rect x="206" y="148" width="24" height="11" rx="5.5" transform="rotate(10 206 148)" fill="#FAF4EC" />
+  <!-- Garnish herb leaf -->
+  <ellipse cx="96" cy="166" rx="14" ry="7" transform="rotate(-30 96 166)" fill="#4D9E38" />
+  <ellipse cx="110" cy="172" rx="12" ry="6" transform="rotate(18 110 172)" fill="#65B849" />
+</svg>

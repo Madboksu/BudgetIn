@@ -10,14 +10,14 @@ import {
 } from "@/components/ui";
 import { LOGIN_COPY } from "@/data/auth.mock";
 import { ROUTES } from "@/lib/routes";
-import type { LoginFormValues } from "@/types/auth";
+import {
+  extractFieldErrors,
+  loginSchema,
+  type FieldErrors,
+  type LoginFormValues,
+} from "@/lib/schemas";
 import { AuthCard } from "./AuthCard";
 import { AuthFooter } from "./AuthFooter";
-
-interface LoginErrors {
-  identifier?: string;
-  password?: string;
-}
 
 export function LoginForm() {
   const [values, setValues] = useState<LoginFormValues>({
@@ -25,32 +25,22 @@ export function LoginForm() {
     password: "",
     rememberMe: true,
   });
-  const [errors, setErrors] = useState<LoginErrors>({});
+  const [errors, setErrors] = useState<FieldErrors<LoginFormValues>>({});
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
-
-  function validate(): LoginErrors {
-    const nextErrors: LoginErrors = {};
-    if (!values.identifier.trim()) {
-      nextErrors.identifier = "Email atau nomor HP wajib diisi.";
-    }
-    if (!values.password) {
-      nextErrors.password = "Password wajib diisi.";
-    }
-    return nextErrors;
-  }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const validationErrors = validate();
-    setErrors(validationErrors);
+    const parsed = loginSchema.safeParse(values);
 
-    if (Object.keys(validationErrors).length > 0) {
+    if (!parsed.success) {
+      setErrors(extractFieldErrors(parsed.error));
       setStatusMessage(null);
       return;
     }
 
+    setErrors({});
     setStatusMessage(
-      `Mode dummy: data login untuk "${values.identifier.trim()}" valid dan siap dihubungkan ke API /api/v1/auth/login.`,
+      `Mode dummy: data login untuk "${parsed.data.identifier}" valid (Zod) dan siap dihubungkan ke API /api/v1/auth/login.`,
     );
   }
 
@@ -130,7 +120,7 @@ export function LoginForm() {
                 "Mode dummy: fitur reset password akan tersedia setelah integrasi backend.",
               )
             }
-            className="cursor-pointer text-xs font-semibold text-brand-primary transition-colors hover:text-brand-primary-hover hover:underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+            className="cursor-pointer text-xs font-semibold text-brand-primary underline-offset-4 transition-colors hover:text-brand-primary-hover hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
           >
             {LOGIN_COPY.forgotPasswordLabel}
           </button>

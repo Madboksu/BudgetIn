@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" fill="none" role="img" aria-label="Telur Ayam">
+  <rect width="320" height="240" fill="#EFE4D6" />
+  <rect y="172" width="320" height="68" fill="#D4B591" />
+  <!-- Woven basket -->
+  <path d="M62 126C68 182 96 208 160 208C224 208 252 182 258 126H62Z" fill="#B57E46" stroke="#8C5D2D" stroke-width="3" />
+  <path d="M72 152H248M82 174H238M104 194H216" stroke="#8C5D2D" stroke-width="2.5" opacity="0.65" />
+  <ellipse cx="160" cy="126" rx="98" ry="26" fill="#9E6A37" />
+  <!-- Brown eggs -->
+  <ellipse cx="118" cy="110" rx="28" ry="34" transform="rotate(-14 118 110)" fill="#D89864" stroke="#BC7D4B" stroke-width="2" />
+  <ellipse cx="198" cy="108" rx="28" ry="34" transform="rotate(16 198 108)" fill="#CE8E59" stroke="#B07342" stroke-width="2" />
+  <ellipse cx="160" cy="96" rx="29" ry="36" fill="#E1A470" stroke="#C38552" stroke-width="2" />
+  <ellipse cx="144" cy="122" rx="27" ry="32" transform="rotate(-8 144 122)" fill="#D59560" stroke="#B97B48" stroke-width="2" />
+  <ellipse cx="182" cy="122" rx="27" ry="32" transform="rotate(10 182 122)" fill="#DE9E69" stroke="#C0824E" stroke-width="2" />
+  <!-- Specular highlights -->
+  <ellipse cx="152" cy="84" rx="7" ry="12" fill="#F6CCA6" opacity="0.55" />
+  <ellipse cx="112" cy="98" rx="6" ry="10" fill="#F6CCA6" opacity="0.5" />
+</svg>

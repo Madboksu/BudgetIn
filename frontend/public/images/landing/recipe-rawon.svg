@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" fill="none" role="img" aria-label="Rawon Daging Sapi Gurih">
+  <defs>
+    <linearGradient id="tableBg" x1="0" y1="0" x2="640" y2="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8C5A34" />
+      <stop offset="50%" stop-color="#6B4226" />
+      <stop offset="100%" stop-color="#4A2C18" />
+    </linearGradient>
+    <radialGradient id="broth" cx="50%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#4B2E1E" />
+      <stop offset="70%" stop-color="#2E1B11" />
+      <stop offset="100%" stop-color="#1E110A" />
+    </radialGradient>
+  </defs>
+  <rect width="640" height="420" fill="url(#tableBg)" />
+  <rect x="0" y="290" width="640" height="130" fill="#3B2314" opacity="0.45" />
+
+  <!-- Side lime & sambal -->
+  <circle cx="515" cy="86" r="36" fill="#5D8C2B" />
+  <circle cx="515" cy="86" r="29" fill="#C7E481" />
+  <path d="M515 57V115M486 86H544M495 66L535 106M535 66L495 106" stroke="#8FBC3B" stroke-width="2" />
+  <ellipse cx="565" cy="148" rx="44" ry="30" fill="#FAF6F0" stroke="#DDD4C7" stroke-width="3" />
+  <ellipse cx="565" cy="146" rx="34" ry="20" fill="#C9331B" />
+  <circle cx="556" cy="144" r="3" fill="#FDE047" />
+  <circle cx="574" cy="148" r="3" fill="#FDE047" />
+
+  <!-- Kerupuk / side snack left -->
+  <ellipse cx="90" cy="88" rx="56" ry="36" fill="#F4D7AE" stroke="#DFB985" stroke-width="3" />
+  <ellipse cx="62" cy="126" rx="44" ry="26" fill="#ECC692" stroke="#D3A76D" stroke-width="3" />
+
+  <!-- Main ceramic bowl -->
+  <ellipse cx="325" cy="212" rx="190" ry="138" fill="#1C1917" opacity="0.28" />
+  <ellipse cx="320" cy="200" rx="184" ry="132" fill="#F7F4EF" stroke="#E5DEC9" stroke-width="6" />
+  <ellipse cx="320" cy="198" rx="164" ry="114" fill="url(#broth)" />
+
+  <!-- Beef cubes -->
+  <rect x="260" y="152" width="48" height="36" rx="10" fill="#6E3B23" stroke="#8B4D2F" stroke-width="2" />
+  <rect x="316" y="138" width="52" height="40" rx="11" fill="#5B2F1A" stroke="#7A4226" stroke-width="2" />
+  <rect x="336" y="182" width="54" height="38" rx="10" fill="#6A3720" stroke="#85492B" stroke-width="2" />
+  <rect x="278" y="196" width="46" height="34" rx="10" fill="#572C18" stroke="#733C22" stroke-width="2" />
+
+  <!-- Salted egg half -->
+  <ellipse cx="222" cy="186" rx="36" ry="44" transform="rotate(-14 222 186)" fill="#FAF8F5" stroke="#E6E0D6" stroke-width="2" />
+  <circle cx="224" cy="190" r="19" fill="#E89A2C" />
+  <circle cx="220" cy="184" r="6" fill="#F5BD56" opacity="0.7" />
+
+  <!-- Bean sprouts & green onions -->
+  <path d="M360 132C374 126 392 134 406 144M374 146C392 142 408 150 422 162M368 160C388 158 408 166 418 178" stroke="#F8F3E6" stroke-width="4.5" stroke-linecap="round" />
+  <circle cx="408" cy="144" r="3.5" fill="#E8C77B" />
+  <circle cx="424" cy="162" r="3.5" fill="#E8C77B" />
+  <circle cx="290" cy="134" r="5" fill="#4D9E38" />
+  <circle cx="308" cy="128" r="4.5" fill="#65B849" />
+  <circle cx="348" cy="126" r="5" fill="#4D9E38" />
+  <circle cx="332" cy="176" r="4.5" fill="#65B849" />
+  <circle cx="296" cy="236" r="5" fill="#4D9E38" />
+</svg>

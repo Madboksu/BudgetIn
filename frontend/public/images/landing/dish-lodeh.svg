@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 280" fill="none" role="img" aria-label="Sayur Lodeh dan Tempe Goreng">
+  <rect width="400" height="280" fill="#DFCBB2" />
+  <ellipse cx="204" cy="148" rx="124" ry="96" fill="#291D12" opacity="0.18" />
+  <ellipse cx="200" cy="140" rx="120" ry="92" fill="#FAF8F4" stroke="#E2D9CB" stroke-width="5" />
+  <!-- Creamy coconut lodeh broth -->
+  <ellipse cx="200" cy="140" rx="102" ry="76" fill="#F3E2BA" />
+  <!-- Vegetables (long beans, eggplant, tofu, chili) -->
+  <path d="M142 132L176 112M186 154L224 134M158 164L194 148" stroke="#3F8F34" stroke-width="8" stroke-linecap="round" />
+  <rect x="144" y="140" width="28" height="22" rx="6" fill="#FFF9EB" stroke="#E4CE9C" stroke-width="2" />
+  <circle cx="212" cy="118" r="14" fill="#A855F7" opacity="0.55" />
+  <circle cx="222" cy="160" r="12" fill="#EA580C" opacity="0.85" />
+  <!-- Crispy fried tempe on side -->
+  <rect x="242" y="70" width="54" height="62" rx="8" transform="rotate(14 242 70)" fill="#D98B32" stroke="#A65E14" stroke-width="2.5" />
+  <rect x="266" y="88" width="52" height="58" rx="8" transform="rotate(24 266 88)" fill="#E49E45" stroke="#B36B1C" stroke-width="2.5" />
+</svg>

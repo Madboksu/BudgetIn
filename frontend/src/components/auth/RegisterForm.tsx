@@ -13,20 +13,14 @@ import {
 } from "@/components/ui";
 import { REGION_OPTIONS, REGISTER_COPY } from "@/data/auth.mock";
 import { ROUTES } from "@/lib/routes";
-import type { RegisterFormValues } from "@/types/auth";
+import {
+  extractFieldErrors,
+  registerSchema,
+  type FieldErrors,
+  type RegisterFormValues,
+} from "@/lib/schemas";
 import { AuthCard } from "./AuthCard";
 import { AuthFooter } from "./AuthFooter";
-
-interface RegisterErrors {
-  fullName?: string;
-  email?: string;
-  password?: string;
-  confirmPassword?: string;
-  region?: string;
-  acceptTerms?: string;
-}
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function RegisterForm() {
   const [values, setValues] = useState<RegisterFormValues>({
@@ -37,51 +31,27 @@ export function RegisterForm() {
     region: "",
     acceptTerms: false,
   });
-  const [errors, setErrors] = useState<RegisterErrors>({});
+  const [errors, setErrors] = useState<FieldErrors<RegisterFormValues>>({});
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [isTermsOpen, setIsTermsOpen] = useState(false);
 
-  function validate(): RegisterErrors {
-    const nextErrors: RegisterErrors = {};
-
-    if (values.fullName.trim().length < 2) {
-      nextErrors.fullName = "Nama lengkap minimal 2 karakter.";
-    }
-    if (!EMAIL_PATTERN.test(values.email.trim())) {
-      nextErrors.email = "Masukkan alamat email yang valid.";
-    }
-    if (values.password.length < 8) {
-      nextErrors.password = "Password minimal 8 karakter.";
-    }
-    if (values.confirmPassword !== values.password) {
-      nextErrors.confirmPassword = "Konfirmasi password tidak cocok.";
-    }
-    if (!values.region) {
-      nextErrors.region = "Silakan pilih wilayah terlebih dahulu.";
-    }
-    if (!values.acceptTerms) {
-      nextErrors.acceptTerms = "Kamu harus menyetujui Syarat & Ketentuan.";
-    }
-
-    return nextErrors;
-  }
-
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const validationErrors = validate();
-    setErrors(validationErrors);
+    const parsed = registerSchema.safeParse(values);
 
-    if (Object.keys(validationErrors).length > 0) {
+    if (!parsed.success) {
+      setErrors(extractFieldErrors(parsed.error));
       setStatusMessage(null);
       return;
     }
 
+    setErrors({});
     const regionLabel =
-      REGION_OPTIONS.find((option) => option.value === values.region)?.label ??
-      values.region;
+      REGION_OPTIONS.find((option) => option.value === parsed.data.region)
+        ?.label ?? parsed.data.region;
 
     setStatusMessage(
-      `Mode dummy: akun "${values.fullName.trim()}" (${regionLabel}) valid dan siap dikirim ke API /api/v1/auth/register.`,
+      `Mode dummy: akun "${parsed.data.fullName}" (${regionLabel}) valid (Zod) dan siap dikirim ke API /api/v1/auth/register.`,
     );
   }
 

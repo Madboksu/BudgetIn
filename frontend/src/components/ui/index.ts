@@ -8,11 +8,20 @@ export {
   ArrowRightIcon,
   CheckIcon,
   ChevronDownIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ClockIcon,
   CloseIcon,
   EyeIcon,
   EyeOffIcon,
   MapPinIcon,
   MenuIcon,
+  SearchIcon,
+  SparkleIcon,
+  TrendDownIcon,
+  TrendUpIcon,
+  UserIcon,
+  UsersIcon,
 } from "./Icons";
 export { PasswordInput } from "./PasswordInput";
 export type { PasswordInputProps } from "./PasswordInput";
