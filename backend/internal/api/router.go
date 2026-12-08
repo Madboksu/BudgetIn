@@ -5,6 +5,13 @@ import (
 	"time"
 
 	"budgetin/backend/internal/auth"
+	"budgetin/backend/internal/concepts/category"
+	"budgetin/backend/internal/concepts/datasource"
+	"budgetin/backend/internal/concepts/ingredient"
+	"budgetin/backend/internal/concepts/priceobservation"
+	"budgetin/backend/internal/concepts/recipe"
+	"budgetin/backend/internal/concepts/region"
+	"budgetin/backend/internal/syncs"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
@@ -18,7 +25,7 @@ func NewRouter(pool *pgxpool.Pool) http.Handler {
 	r.Use(middleware.RealIP)
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
-	r.Use(middleware.Timeout(30 * time.Second))
+	r.Use(middleware.Timeout(45 * time.Second))
 	r.Use(CORSMiddleware)
 
 	r.Get("/healthz", func(w http.ResponseWriter, r *http.Request) {
@@ -38,6 +45,34 @@ func NewRouter(pool *pgxpool.Pool) http.Handler {
 	authSvc := auth.NewService(pool)
 	authHandler := NewAuthHandler(authSvc)
 
+	ingredientSvc := ingredient.NewService(pool)
+	regionSvc := region.NewService(pool)
+	sourceSvc := datasource.NewService(pool)
+	priceSvc := priceobservation.NewService(pool)
+	recipeSvc := recipe.NewService(pool)
+	categorySvc := category.NewService(pool)
+
+	priceSync := syncs.NewPriceSync(
+		syncs.NewPriceEngineClient(""),
+		ingredientSvc,
+		regionSvc,
+		sourceSvc,
+		priceSvc,
+	)
+
+	recipeBudgetSync := syncs.NewRecipeBudgetSync(
+		recipeSvc,
+		categorySvc,
+		ingredientSvc,
+		regionSvc,
+		sourceSvc,
+		priceSvc,
+	)
+
+	ingredientHandler := NewIngredientHandler(ingredientSvc)
+	priceHandler := NewPriceHandler(regionSvc, priceSync)
+	recipeHandler := NewRecipeHandler(categorySvc, recipeBudgetSync)
+
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Route("/auth", func(r chi.Router) {
 			r.Post("/register", authHandler.Register)
@@ -48,6 +83,44 @@ func NewRouter(pool *pgxpool.Pool) http.Handler {
 				r.Use(authHandler.RequireAuth)
 				r.Get("/me", authHandler.Me)
 			})
+		})
+
+		r.Route("/ingredients", func(r chi.Router) {
+			r.Get("/", ingredientHandler.List)
+			r.Get("/{id}", ingredientHandler.GetByID)
+
+			r.Group(func(r chi.Router) {
+				r.Use(authHandler.RequireAuth)
+				r.Use(RequireRole("admin", "contributor"))
+				r.Post("/", ingredientHandler.Create)
+				r.Put("/{id}", ingredientHandler.Update)
+			})
+
+			r.Group(func(r chi.Router) {
+				r.Use(authHandler.RequireAuth)
+				r.Use(RequireRole("admin"))
+				r.Delete("/{id}", ingredientHandler.Delete)
+			})
+		})
+
+		r.Get("/regions", priceHandler.ListRegions)
+
+		r.Route("/prices", func(r chi.Router) {
+			r.Get("/latest", priceHandler.LatestPrices)
+			r.Get("/history", priceHandler.PriceHistory)
+
+			r.Group(func(r chi.Router) {
+				r.Use(authHandler.RequireAuth)
+				r.Use(RequireRole("admin"))
+				r.Post("/sync", priceHandler.SyncPrices)
+			})
+		})
+
+		r.Get("/categories", recipeHandler.ListCategories)
+
+		r.Route("/recipes", func(r chi.Router) {
+			r.Get("/recommend", recipeHandler.Recommend)
+			r.Get("/{id}", recipeHandler.GetDetail)
 		})
 	})
 

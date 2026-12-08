@@ -18,12 +18,13 @@ type DataSource struct {
 }
 
 type Ingredient struct {
-	ID        pgtype.UUID      `json:"id"`
-	Name      string           `json:"name"`
-	Category  pgtype.Text      `json:"category"`
-	BaseUnit  pgtype.Text      `json:"base_unit"`
-	CreatedAt pgtype.Timestamp `json:"created_at"`
-	UpdatedAt pgtype.Timestamp `json:"updated_at"`
+	ID           pgtype.UUID      `json:"id"`
+	Name         string           `json:"name"`
+	Category     pgtype.Text      `json:"category"`
+	BaseUnit     pgtype.Text      `json:"base_unit"`
+	CreatedAt    pgtype.Timestamp `json:"created_at"`
+	UpdatedAt    pgtype.Timestamp `json:"updated_at"`
+	ExternalCode pgtype.Text      `json:"external_code"`
 }
 
 type PriceObservation struct {
@@ -49,6 +50,8 @@ type Recipe struct {
 	ImageUrl         pgtype.Text      `json:"image_url"`
 	CreatedAt        pgtype.Timestamp `json:"created_at"`
 	UpdatedAt        pgtype.Timestamp `json:"updated_at"`
+	CookTimeMinutes  int32            `json:"cook_time_minutes"`
+	Steps            pgtype.Text      `json:"steps"`
 }
 
 type RecipeCategory struct {
