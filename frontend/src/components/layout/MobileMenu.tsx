@@ -5,7 +5,6 @@ import { Button, CloseIcon, MenuIcon } from "@/components/ui";
 import { ROUTES } from "@/lib/routes";
 import type { NavLinkItem } from "@/types/landing";
 import { NavLinks } from "./NavLinks";
-import { SearchBar } from "./SearchBar";
 
 interface MobileMenuProps {
   readonly navLinks: readonly NavLinkItem[];
@@ -35,8 +34,6 @@ export function MobileMenu({ navLinks }: MobileMenuProps) {
           className="absolute inset-x-0 top-full border-b border-border-subtle bg-surface px-4 pb-5 pt-4 shadow-lg sm:px-6"
         >
           <div className="mx-auto flex max-w-[1280px] flex-col gap-4">
-            <SearchBar />
-
             <nav aria-label="Navigasi mobile">
               <NavLinks
                 items={navLinks}

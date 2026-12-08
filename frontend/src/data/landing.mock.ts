@@ -22,8 +22,6 @@ export const HEADER_ACTIONS: {
   account: { label: "Masuk", href: ROUTES.login },
 };
 
-export const SEARCH_PLACEHOLDER = "Cari harga bahan atau resep...";
-
 export const HERO_CONTENT: HeroContentData = {
   headlineStart: "Ready to",
   headlineHighlight: "cook",

@@ -24,7 +24,7 @@ export function NavLinks({
     <ul
       className={cn(
         orientation === "horizontal"
-          ? "flex items-center justify-center gap-8"
+          ? "flex h-full items-center justify-center gap-7 lg:gap-9"
           : "flex flex-col gap-1",
         className,
       )}
@@ -34,7 +34,10 @@ export function NavLinks({
           item.href === "/" ? pathname === "/" : pathname === item.href;
 
         return (
-          <li key={item.href}>
+          <li
+            key={item.href}
+            className={orientation === "horizontal" ? "h-full" : undefined}
+          >
             <Link
               href={item.href}
               onClick={onNavigate}
@@ -44,7 +47,7 @@ export function NavLinks({
                 "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-primary",
                 orientation === "horizontal"
                   ? cn(
-                      "inline-flex items-center border-b-2 px-1 py-3",
+                      "inline-flex h-full items-center border-b-2 px-1",
                       isActive
                         ? "border-brand-primary font-semibold text-brand-primary"
                         : "border-transparent text-ink-secondary hover:text-ink-primary",
