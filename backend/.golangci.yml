@@ -1,0 +1,20 @@
+linters:
+  enable:
+    - depguard
+    - govet
+    - errcheck
+    - staticcheck
+
+linters-settings:
+  depguard:
+    rules:
+      concept-isolation:
+        files:
+          - "**/internal/concepts/**"
+        deny:
+          - pkg: "budgetin/backend/internal/concepts"
+            desc: "Concept packages must not import other concepts (Part C2)"
+          - pkg: "budgetin/backend/internal/syncs"
+            desc: "Concept packages must not import syncs (Part C2)"
+          - pkg: "budgetin/backend/internal/api"
+            desc: "Concept packages must not import api (Part C2)"

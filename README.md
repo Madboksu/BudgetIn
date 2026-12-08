@@ -13,11 +13,10 @@ Aplikasi web manajemen keuangan dan anggaran kolaboratif (*Joint Project — Des
 
 | Nama | NIM | Role Tim | Concept Ownership |
 | :--- | :--- | :--- | :--- |
-| `[Nama Anggota 1]` | `[NIM]` | Project Lead | `[Nama Concept]` |
-| `[Nama Anggota 2]` | `[NIM]` | Design Lead | `[Nama Concept]` |
-| `[Nama Anggota 3]` | `[NIM]` | Backend Lead | `[Nama Concept]` |
-| `[Nama Anggota 4]` | `[NIM]` | Frontend Lead | `[Nama Concept]` |
-| `[Nama Anggota 5]` | `[NIM]` | QA & DevOps Lead | `[Nama Concept]` |
+| `[M. Haekal Ramatullah]` | `[NIM]` | Project Lead | 
+| `[Yohannes Marcel Lalopua]` | `[NIM]` | Backend Lead | 
+| `[Metthew Florentino A.H.]` | `[NIM]` | Design Lead | 
+| `[Carolus Bramantyo S.M.]` | `[NIM]` | Frontend Lead | 
 
 ---
 
