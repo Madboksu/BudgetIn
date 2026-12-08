@@ -4,10 +4,11 @@ import { REGION_OPTIONS } from "@/data/auth.mock";
 const VALID_REGIONS = new Set(REGION_OPTIONS.map((option) => option.value));
 
 export const loginSchema = z.object({
-  identifier: z
+  email: z
     .string()
     .trim()
-    .min(1, "Email atau nomor HP wajib diisi."),
+    .min(1, "Email wajib diisi.")
+    .pipe(z.email("Masukkan alamat email yang valid.")),
   password: z.string().min(1, "Password wajib diisi."),
   rememberMe: z.boolean(),
 });
@@ -26,12 +27,8 @@ export const registerSchema = z
       .trim()
       .min(1, "Email wajib diisi.")
       .pipe(z.email("Masukkan alamat email yang valid.")),
-    password: z
-      .string()
-      .min(8, "Password minimal 8 karakter."),
-    confirmPassword: z
-      .string()
-      .min(1, "Konfirmasi password wajib diisi."),
+    password: z.string().min(8, "Password minimal 8 karakter."),
+    confirmPassword: z.string().min(1, "Konfirmasi password wajib diisi."),
     region: z
       .string()
       .refine(
@@ -51,3 +48,21 @@ export const registerSchema = z
   });
 
 export type RegisterFormValues = z.infer<typeof registerSchema>;
+
+export const authUserSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  email: z.string(),
+  role: z.string(),
+});
+
+export type AuthUser = z.infer<typeof authUserSchema>;
+
+export const authMutationResponseSchema = z.object({
+  message: z.string(),
+  user: authUserSchema,
+});
+
+export const authMeResponseSchema = z.object({
+  user: authUserSchema,
+});

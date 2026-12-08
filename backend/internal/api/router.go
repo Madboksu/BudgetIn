@@ -19,13 +19,20 @@ func NewRouter(pool *pgxpool.Pool) http.Handler {
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
 	r.Use(middleware.Timeout(30 * time.Second))
+	r.Use(CORSMiddleware)
 
 	r.Get("/healthz", func(w http.ResponseWriter, r *http.Request) {
 		if err := pool.Ping(r.Context()); err != nil {
-			http.Error(w, `{"status":"error","database":"disconnected"}`, http.StatusServiceUnavailable)
+			writeJSON(w, http.StatusServiceUnavailable, map[string]string{
+				"status":   "error",
+				"database": "disconnected",
+			})
 			return
 		}
-		writeJSON(w, http.StatusOK, map[string]string{"status": "ok", "database": "connected"})
+		writeJSON(w, http.StatusOK, map[string]string{
+			"status":   "ok",
+			"database": "connected",
+		})
 	})
 
 	authSvc := auth.NewService(pool)

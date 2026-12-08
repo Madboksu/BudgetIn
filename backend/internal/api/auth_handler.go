@@ -15,7 +15,12 @@ import (
 
 type contextKey string
 
-const userClaimsKey contextKey = "userClaims"
+const (
+	userClaimsKey        contextKey = "userClaims"
+	sessionCookieName               = "session_token"
+	defaultSessionMaxAge            = 86400
+	rememberSessionMaxAge           = 86400 * 7
+)
 
 type AuthHandler struct {
 	svc      *auth.Service
@@ -33,12 +38,12 @@ type registerRequest struct {
 	Name     string `json:"name" validate:"required,min=2,max=100"`
 	Email    string `json:"email" validate:"required,email"`
 	Password string `json:"password" validate:"required,min=8"`
-	Role     string `json:"role" validate:"omitempty,oneof=user contributor admin"`
 }
 
 type loginRequest struct {
-	Email    string `json:"email" validate:"required,email"`
-	Password string `json:"password" validate:"required"`
+	Email      string `json:"email" validate:"required,email"`
+	Password   string `json:"password" validate:"required"`
+	RememberMe bool   `json:"remember_me"`
 }
 
 func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
@@ -48,17 +53,26 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.validate.Struct(req); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": formatValidationError(err)})
 		return
 	}
 
-	user, err := h.svc.Register(r.Context(), req.Name, req.Email, req.Password, req.Role)
+	token, user, err := h.svc.Register(r.Context(), req.Name, req.Email, req.Password)
 	if err != nil {
-		writeJSON(w, http.StatusConflict, map[string]string{"error": "email sudah terdaftar atau gagal membuat akun"})
+		if errors.Is(err, auth.ErrEmailAlreadyExists) {
+			writeJSON(w, http.StatusConflict, map[string]string{"error": "email sudah terdaftar, silakan gunakan email lain atau masuk"})
+			return
+		}
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal membuat akun"})
 		return
 	}
 
-	writeJSON(w, http.StatusCreated, user)
+	setSessionCookie(w, token, defaultSessionMaxAge)
+
+	writeJSON(w, http.StatusCreated, map[string]any{
+		"message": "registrasi berhasil",
+		"user":    user,
+	})
 }
 
 func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
@@ -68,11 +82,21 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.validate.Struct(req); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": formatValidationError(err)})
 		return
 	}
 
-	token, user, err := h.svc.Login(r.Context(), req.Email, req.Password)
+	maxAge := defaultSessionMaxAge
+	if req.RememberMe {
+		maxAge = rememberSessionMaxAge
+	}
+
+	token, user, err := h.svc.Login(
+		r.Context(),
+		req.Email,
+		req.Password,
+		time.Duration(maxAge)*time.Second,
+	)
 	if err != nil {
 		if errors.Is(err, auth.ErrInvalidCredentials) {
 			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": err.Error()})
@@ -82,29 +106,22 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	http.SetCookie(w, &http.Cookie{
-		Name:     "session_token",
-		Value:    token,
-		Path:     "/",
-		HttpOnly: true,
-		Secure:   os.Getenv("ENV") == "production",
-		SameSite: http.SameSiteLaxMode,
-		MaxAge:   86400,
-	})
+	setSessionCookie(w, token, maxAge)
 
 	writeJSON(w, http.StatusOK, map[string]any{
 		"message": "login berhasil",
-		"role":    user.Role,
-		"name":    user.Name,
+		"user":    user,
 	})
 }
 
 func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
 	http.SetCookie(w, &http.Cookie{
-		Name:     "session_token",
+		Name:     sessionCookieName,
 		Value:    "",
 		Path:     "/",
 		HttpOnly: true,
+		Secure:   os.Getenv("ENV") == "production",
+		SameSite: http.SameSiteLaxMode,
 		MaxAge:   -1,
 		Expires:  time.Unix(0, 0),
 	})
@@ -117,12 +134,25 @@ func (h *AuthHandler) Me(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
 		return
 	}
-	writeJSON(w, http.StatusOK, claims)
+
+	user, err := h.svc.GetUserByID(r.Context(), claims.UserID)
+	if err != nil {
+		if errors.Is(err, auth.ErrUserNotFound) {
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "sesi pengguna tidak ditemukan"})
+			return
+		}
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal mengambil profil pengguna"})
+		return
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{
+		"user": user,
+	})
 }
 
 func (h *AuthHandler) RequireAuth(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		cookie, err := r.Cookie("session_token")
+		cookie, err := r.Cookie(sessionCookieName)
 		if err != nil {
 			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "silakan login terlebih dahulu"})
 			return
@@ -157,6 +187,40 @@ func RequireRole(allowedRoles ...string) func(http.Handler) http.Handler {
 
 			writeJSON(w, http.StatusForbidden, map[string]string{"error": "akses ditolak untuk role ini"})
 		})
+	}
+}
+
+func setSessionCookie(w http.ResponseWriter, token string, maxAge int) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     sessionCookieName,
+		Value:    token,
+		Path:     "/",
+		HttpOnly: true,
+		Secure:   os.Getenv("ENV") == "production",
+		SameSite: http.SameSiteLaxMode,
+		MaxAge:   maxAge,
+	})
+}
+
+func formatValidationError(err error) string {
+	var validationErrors validator.ValidationErrors
+	if !errors.As(err, &validationErrors) || len(validationErrors) == 0 {
+		return "data yang dikirim tidak valid"
+	}
+
+	first := validationErrors[0]
+	switch first.Field() {
+	case "Name":
+		return "nama lengkap harus terdiri dari 2 hingga 100 karakter"
+	case "Email":
+		return "masukkan alamat email yang valid"
+	case "Password":
+		if first.Tag() == "min" {
+			return "password minimal 8 karakter"
+		}
+		return "password wajib diisi"
+	default:
+		return "data yang dikirim tidak valid"
 	}
 }
 

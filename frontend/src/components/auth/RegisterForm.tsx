@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { TermsModal } from "@/components/legal";
 import {
@@ -12,6 +13,7 @@ import {
   TextInput,
 } from "@/components/ui";
 import { REGION_OPTIONS, REGISTER_COPY } from "@/data/auth.mock";
+import { ApiError, registerUser } from "@/lib/api/auth";
 import { ROUTES } from "@/lib/routes";
 import {
   extractFieldErrors,
@@ -19,10 +21,15 @@ import {
   type FieldErrors,
   type RegisterFormValues,
 } from "@/lib/schemas";
+import { savePreferredRegion } from "@/lib/storage";
 import { AuthCard } from "./AuthCard";
 import { AuthFooter } from "./AuthFooter";
+import { useAuth } from "./AuthProvider";
 
 export function RegisterForm() {
+  const router = useRouter();
+  const { setUser } = useAuth();
+
   const [values, setValues] = useState<RegisterFormValues>({
     fullName: "",
     email: "",
@@ -32,27 +39,44 @@ export function RegisterForm() {
     acceptTerms: false,
   });
   const [errors, setErrors] = useState<FieldErrors<RegisterFormValues>>({});
-  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [apiError, setApiError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isTermsOpen, setIsTermsOpen] = useState(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const parsed = registerSchema.safeParse(values);
 
     if (!parsed.success) {
       setErrors(extractFieldErrors(parsed.error));
-      setStatusMessage(null);
+      setApiError(null);
       return;
     }
 
     setErrors({});
-    const regionLabel =
-      REGION_OPTIONS.find((option) => option.value === parsed.data.region)
-        ?.label ?? parsed.data.region;
+    setApiError(null);
+    setIsSubmitting(true);
 
-    setStatusMessage(
-      `Mode dummy: akun "${parsed.data.fullName}" (${regionLabel}) valid (Zod) dan siap dikirim ke API /api/v1/auth/register.`,
-    );
+    try {
+      const createdUser = await registerUser({
+        name: parsed.data.fullName,
+        email: parsed.data.email,
+        password: parsed.data.password,
+      });
+
+      savePreferredRegion(parsed.data.region);
+      setUser(createdUser);
+      router.push(ROUTES.home);
+      router.refresh();
+    } catch (error) {
+      if (error instanceof ApiError) {
+        setApiError(error.message);
+      } else {
+        setApiError("Terjadi kesalahan saat mendaftar. Silakan coba lagi.");
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -76,12 +100,14 @@ export function RegisterForm() {
               autoComplete="name"
               placeholder={REGISTER_COPY.fullNamePlaceholder}
               value={values.fullName}
+              disabled={isSubmitting}
               hasError={Boolean(errors.fullName)}
               onChange={(event) => {
                 setValues((prev) => ({ ...prev, fullName: event.target.value }));
                 if (errors.fullName) {
                   setErrors((prev) => ({ ...prev, fullName: undefined }));
                 }
+                if (apiError) setApiError(null);
               }}
             />
           </FormField>
@@ -99,12 +125,14 @@ export function RegisterForm() {
               autoComplete="email"
               placeholder={REGISTER_COPY.emailPlaceholder}
               value={values.email}
+              disabled={isSubmitting}
               hasError={Boolean(errors.email)}
               onChange={(event) => {
                 setValues((prev) => ({ ...prev, email: event.target.value }));
                 if (errors.email) {
                   setErrors((prev) => ({ ...prev, email: undefined }));
                 }
+                if (apiError) setApiError(null);
               }}
             />
           </FormField>
@@ -121,6 +149,7 @@ export function RegisterForm() {
               autoComplete="new-password"
               placeholder={REGISTER_COPY.passwordPlaceholder}
               value={values.password}
+              disabled={isSubmitting}
               hasError={Boolean(errors.password)}
               onChange={(event) => {
                 setValues((prev) => ({ ...prev, password: event.target.value }));
@@ -143,6 +172,7 @@ export function RegisterForm() {
               autoComplete="new-password"
               placeholder={REGISTER_COPY.confirmPasswordPlaceholder}
               value={values.confirmPassword}
+              disabled={isSubmitting}
               hasError={Boolean(errors.confirmPassword)}
               onChange={(event) => {
                 setValues((prev) => ({
@@ -173,6 +203,7 @@ export function RegisterForm() {
             leadingIcon={<MapPinIcon />}
             options={REGION_OPTIONS}
             value={values.region}
+            disabled={isSubmitting}
             hasError={Boolean(errors.region)}
             onChange={(event) => {
               setValues((prev) => ({ ...prev, region: event.target.value }));
@@ -192,6 +223,7 @@ export function RegisterForm() {
               id="register-accept-terms"
               type="checkbox"
               checked={values.acceptTerms}
+              disabled={isSubmitting}
               onChange={(event) => {
                 setValues((prev) => ({
                   ...prev,
@@ -228,18 +260,28 @@ export function RegisterForm() {
           ) : null}
         </div>
 
-        {statusMessage ? (
+        {apiError ? (
           <p
-            role="status"
-            className="rounded-xl border border-brand-border bg-brand-soft px-3.5 py-2.5 text-xs font-medium text-brand-primary"
+            role="alert"
+            className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700"
           >
-            {statusMessage}
+            {apiError}
           </p>
         ) : null}
 
-        <Button type="submit" variant="primary" size="lg" className="w-full">
-          <span>{REGISTER_COPY.submitLabel}</span>
-          <ArrowRightIcon />
+        <Button
+          type="submit"
+          variant="primary"
+          size="lg"
+          disabled={isSubmitting}
+          className="w-full"
+        >
+          <span>
+            {isSubmitting
+              ? REGISTER_COPY.submittingLabel
+              : REGISTER_COPY.submitLabel}
+          </span>
+          {!isSubmitting ? <ArrowRightIcon /> : null}
         </Button>
       </form>
 

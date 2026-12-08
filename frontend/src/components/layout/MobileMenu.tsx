@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useAuth } from "@/components/auth";
 import { Button, CloseIcon, MenuIcon } from "@/components/ui";
 import { ROUTES } from "@/lib/routes";
 import type { NavLinkItem } from "@/types/landing";
@@ -11,9 +12,15 @@ interface MobileMenuProps {
 }
 
 export function MobileMenu({ navLinks }: MobileMenuProps) {
+  const { user, logout } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
 
   const closeMenu = () => setIsOpen(false);
+
+  async function handleLogout() {
+    await logout();
+    closeMenu();
+  }
 
   return (
     <div className="md:hidden">
@@ -42,25 +49,49 @@ export function MobileMenu({ navLinks }: MobileMenuProps) {
               />
             </nav>
 
-            <div className="grid grid-cols-1 gap-2.5 border-t border-border-subtle pt-4 sm:grid-cols-2">
-              <Button
-                href={ROUTES.login}
-                variant="outline"
-                size="md"
-                onClick={closeMenu}
-                className="w-full border-border-subtle"
-              >
-                Masuk
-              </Button>
-              <Button
-                href={ROUTES.register}
-                variant="primary"
-                size="md"
-                onClick={closeMenu}
-                className="w-full"
-              >
-                Daftar
-              </Button>
+            <div className="border-t border-border-subtle pt-4">
+              {user ? (
+                <div className="flex items-center justify-between gap-3 rounded-xl bg-surface-muted px-3.5 py-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-ink-primary">
+                      {user.name}
+                    </p>
+                    <p className="truncate text-xs text-ink-muted">
+                      {user.email}
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void handleLogout()}
+                    className="shrink-0 border-red-200 text-red-600 hover:bg-red-50"
+                  >
+                    Keluar
+                  </Button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <Button
+                    href={ROUTES.login}
+                    variant="outline"
+                    size="md"
+                    onClick={closeMenu}
+                    className="w-full border-border-subtle"
+                  >
+                    Masuk
+                  </Button>
+                  <Button
+                    href={ROUTES.register}
+                    variant="primary"
+                    size="md"
+                    onClick={closeMenu}
+                    className="w-full"
+                  >
+                    Daftar
+                  </Button>
+                </div>
+              )}
             </div>
           </div>
         </div>

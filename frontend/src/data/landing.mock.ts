@@ -1,6 +1,5 @@
 import { ROUTES } from "@/lib/routes";
 import type {
-  ActionLink,
   FeaturedRecipe,
   FooterColumn,
   HeroContentData,
@@ -15,12 +14,6 @@ export const NAV_LINKS: readonly NavLinkItem[] = [
   { label: "Ingredient Prices", href: ROUTES.prices },
   { label: "Recipes", href: ROUTES.recipes },
 ];
-
-export const HEADER_ACTIONS: {
-  readonly account: ActionLink;
-} = {
-  account: { label: "Masuk", href: ROUTES.login },
-};
 
 export const HERO_CONTENT: HeroContentData = {
   headlineStart: "Ready to",
