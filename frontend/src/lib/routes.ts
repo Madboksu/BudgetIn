@@ -2,6 +2,7 @@ export const ROUTES = {
   home: "/",
   login: "/login",
   register: "/register",
+  terms: "/terms",
   prices: "/#harga-bahan",
   recipes: "/#resep",
   planner: "/#buat-menu",

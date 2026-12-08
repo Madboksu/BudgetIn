@@ -60,14 +60,10 @@ export const REGISTER_COPY = {
   passwordPlaceholder: "Minimal 8 karakter",
   confirmPasswordLabel: "Konfirmasi Password",
   confirmPasswordPlaceholder: "Ulangi password",
-  locationTitle: "Akses Lokasi Harga Bahan",
-  locationDescription:
-    "Izinkan akses lokasi agar BudgetIN bisa menampilkan harga bahan pangan sesuai wilayahmu.",
-  locationButtonIdle: "Izinkan Akses Lokasi",
-  locationButtonLoading: "Mendeteksi lokasi...",
-  locationButtonRetry: "Perbarui Lokasi",
-  manualRegionLabel: "Atau pilih wilayah secara manual",
-  termsLabel: "Saya menyetujui Syarat & Ketentuan BudgetIN.",
+  regionLabel: "Wilayah / Kota",
+  regionPlaceholder: "Pilih wilayah / kota...",
+  regionHint:
+    "Digunakan untuk menyesuaikan referensi harga bahan pangan SISKAPERBAPO di wilayahmu.",
   submitLabel: "Daftar",
   hasAccountText: "Sudah punya akun?",
   loginLinkLabel: "Masuk",
@@ -75,8 +71,14 @@ export const REGISTER_COPY = {
 } as const;
 
 export const REGION_OPTIONS: readonly RegionOption[] = [
-  { value: "surabaya", label: "Surabaya", lat: -7.2575, lng: 112.7521 },
-  { value: "sidoarjo", label: "Sidoarjo", lat: -7.4478, lng: 112.7183 },
-  { value: "gresik", label: "Gresik", lat: -7.1567, lng: 112.6555 },
-  { value: "malang", label: "Malang", lat: -7.9666, lng: 112.6326 },
+  { value: "surabaya", label: "Kota Surabaya" },
+  { value: "sidoarjo", label: "Kab. Sidoarjo" },
+  { value: "gresik", label: "Kab. Gresik" },
+  { value: "malang", label: "Kota Malang" },
+  { value: "batu", label: "Kota Batu" },
+  { value: "mojokerto", label: "Kota Mojokerto" },
+  { value: "pasuruan", label: "Kota Pasuruan" },
+  { value: "kediri", label: "Kota Kediri" },
+  { value: "jember", label: "Kab. Jember" },
+  { value: "banyuwangi", label: "Kab. Banyuwangi" },
 ];

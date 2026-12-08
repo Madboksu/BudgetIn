@@ -16,5 +16,7 @@ export {
 } from "./Icons";
 export { PasswordInput } from "./PasswordInput";
 export type { PasswordInputProps } from "./PasswordInput";
+export { SelectInput } from "./SelectInput";
+export type { SelectInputOption, SelectInputProps } from "./SelectInput";
 export { TextInput } from "./TextInput";
 export type { TextInputProps } from "./TextInput";

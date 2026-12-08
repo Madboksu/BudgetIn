@@ -1,26 +1,28 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { TermsModal } from "@/components/legal";
 import {
   ArrowRightIcon,
   Button,
   FormField,
+  MapPinIcon,
   PasswordInput,
+  SelectInput,
   TextInput,
 } from "@/components/ui";
-import { REGISTER_COPY } from "@/data/auth.mock";
-import { getRegionLabel } from "@/lib/location";
+import { REGION_OPTIONS, REGISTER_COPY } from "@/data/auth.mock";
 import { ROUTES } from "@/lib/routes";
-import type { LocationSelection, RegisterFormValues } from "@/types/auth";
+import type { RegisterFormValues } from "@/types/auth";
 import { AuthCard } from "./AuthCard";
 import { AuthFooter } from "./AuthFooter";
-import { LocationAccessField } from "./LocationAccessField";
 
 interface RegisterErrors {
   fullName?: string;
   email?: string;
   password?: string;
   confirmPassword?: string;
+  region?: string;
   acceptTerms?: string;
 }
 
@@ -32,18 +34,12 @@ export function RegisterForm() {
     email: "",
     password: "",
     confirmPassword: "",
+    region: "",
     acceptTerms: false,
-  });
-  const [location, setLocation] = useState<LocationSelection>({
-    status: "idle",
-    region: "surabaya",
-    latitude: null,
-    longitude: null,
-    detectedLabel: null,
-    errorMessage: null,
   });
   const [errors, setErrors] = useState<RegisterErrors>({});
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [isTermsOpen, setIsTermsOpen] = useState(false);
 
   function validate(): RegisterErrors {
     const nextErrors: RegisterErrors = {};
@@ -59,6 +55,9 @@ export function RegisterForm() {
     }
     if (values.confirmPassword !== values.password) {
       nextErrors.confirmPassword = "Konfirmasi password tidak cocok.";
+    }
+    if (!values.region) {
+      nextErrors.region = "Silakan pilih wilayah terlebih dahulu.";
     }
     if (!values.acceptTerms) {
       nextErrors.acceptTerms = "Kamu harus menyetujui Syarat & Ketentuan.";
@@ -77,16 +76,12 @@ export function RegisterForm() {
       return;
     }
 
-    const regionLabel = getRegionLabel(location.region);
-    const locationDetail =
-      location.status === "granted" &&
-      location.latitude !== null &&
-      location.longitude !== null
-        ? `${regionLabel} (GPS: ${location.latitude.toFixed(4)}, ${location.longitude.toFixed(4)})`
-        : `${regionLabel} (pilihan manual)`;
+    const regionLabel =
+      REGION_OPTIONS.find((option) => option.value === values.region)?.label ??
+      values.region;
 
     setStatusMessage(
-      `Mode dummy: akun "${values.fullName.trim()}" dengan referensi harga ${locationDetail} siap dikirim ke API /api/v1/auth/register.`,
+      `Mode dummy: akun "${values.fullName.trim()}" (${regionLabel}) valid dan siap dikirim ke API /api/v1/auth/register.`,
     );
   }
 
@@ -195,13 +190,34 @@ export function RegisterForm() {
           </FormField>
         </div>
 
-        <LocationAccessField value={location} onChange={setLocation} />
+        <FormField
+          id="register-region"
+          label={REGISTER_COPY.regionLabel}
+          required
+          error={errors.region}
+        >
+          <SelectInput
+            id="register-region"
+            name="region"
+            placeholder={REGISTER_COPY.regionPlaceholder}
+            leadingIcon={<MapPinIcon />}
+            options={REGION_OPTIONS}
+            value={values.region}
+            hasError={Boolean(errors.region)}
+            onChange={(event) => {
+              setValues((prev) => ({ ...prev, region: event.target.value }));
+              if (errors.region) {
+                setErrors((prev) => ({ ...prev, region: undefined }));
+              }
+            }}
+          />
+          <p className="text-[11px] leading-relaxed text-ink-muted">
+            {REGISTER_COPY.regionHint}
+          </p>
+        </FormField>
 
         <div>
-          <label
-            htmlFor="register-accept-terms"
-            className="inline-flex cursor-pointer items-start gap-2 text-xs text-ink-secondary"
-          >
+          <div className="flex items-start gap-2 text-xs leading-relaxed text-ink-secondary">
             <input
               id="register-accept-terms"
               type="checkbox"
@@ -215,10 +231,25 @@ export function RegisterForm() {
                   setErrors((prev) => ({ ...prev, acceptTerms: undefined }));
                 }
               }}
-              className="mt-0.5 h-4 w-4 rounded border-border-subtle accent-brand-primary"
+              className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-border-subtle accent-brand-primary"
             />
-            <span>{REGISTER_COPY.termsLabel}</span>
-          </label>
+            <span>
+              <label
+                htmlFor="register-accept-terms"
+                className="cursor-pointer"
+              >
+                Saya menyetujui{" "}
+              </label>
+              <button
+                type="button"
+                onClick={() => setIsTermsOpen(true)}
+                className="cursor-pointer font-semibold text-brand-primary underline decoration-brand-primary/50 underline-offset-2 transition-colors hover:text-brand-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+              >
+                Syarat &amp; Ketentuan BudgetIN
+              </button>
+              .
+            </span>
+          </div>
 
           {errors.acceptTerms ? (
             <p role="alert" className="mt-1.5 text-xs font-medium text-red-600">
@@ -247,6 +278,17 @@ export function RegisterForm() {
         actionLabel={REGISTER_COPY.loginLinkLabel}
         actionHref={ROUTES.login}
         backHomeLabel={REGISTER_COPY.backHomeLabel}
+      />
+
+      <TermsModal
+        isOpen={isTermsOpen}
+        onClose={() => setIsTermsOpen(false)}
+        onAccept={() => {
+          setValues((prev) => ({ ...prev, acceptTerms: true }));
+          if (errors.acceptTerms) {
+            setErrors((prev) => ({ ...prev, acceptTerms: undefined }));
+          }
+        }}
       />
     </AuthCard>
   );
