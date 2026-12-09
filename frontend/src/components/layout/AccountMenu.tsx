@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/auth";
-import { UserIcon } from "@/components/ui";
+import { BookmarkIcon, UserIcon } from "@/components/ui";
 import { ROUTES } from "@/lib/routes";
 
 function getInitials(name: string): string {
@@ -100,7 +100,17 @@ export function AccountMenu() {
             </span>
           </div>
 
-          <div className="p-1.5">
+          <div className="space-y-0.5 p-1.5">
+            <Link
+              href={ROUTES.savedRecipes}
+              role="menuitem"
+              onClick={() => setIsOpen(false)}
+              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-ink-primary transition-colors hover:bg-brand-soft hover:text-brand-primary"
+            >
+              <BookmarkIcon className="h-3.5 w-3.5 text-brand-primary" />
+              <span>Resep Tersimpan</span>
+            </Link>
+
             <button
               type="button"
               role="menuitem"

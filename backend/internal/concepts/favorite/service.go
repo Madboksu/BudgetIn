@@ -8,16 +8,21 @@ import (
 
 	"budgetin/backend/internal/concepts/favorite/db"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-var ErrInvalidID = errors.New("format UUID tidak valid")
+var (
+	ErrInvalidID = errors.New("format UUID tidak valid")
+	ErrNotFound  = errors.New("resep tersimpan tidak ditemukan")
+)
 
 type Favorite struct {
-	UserID    string    `json:"user_id"`
-	RecipeID  string    `json:"recipe_id"`
-	CreatedAt time.Time `json:"created_at"`
+	UserID        string    `json:"user_id"`
+	RecipeID      string    `json:"recipe_id"`
+	SavedServings int32     `json:"saved_servings"`
+	CreatedAt     time.Time `json:"created_at"`
 }
 
 type Service struct {
@@ -28,7 +33,17 @@ func NewService(pool *pgxpool.Pool) *Service {
 	return &Service{q: db.New(pool)}
 }
 
-func (s *Service) Add(ctx context.Context, userID, recipeID string) (Favorite, error) {
+func normalizeServings(servings int32) int32 {
+	if servings < 1 {
+		return 2
+	}
+	if servings > 50 {
+		return 50
+	}
+	return servings
+}
+
+func (s *Service) Add(ctx context.Context, userID, recipeID string, servings int32) (Favorite, error) {
 	uUID, err := parseUUID(userID)
 	if err != nil {
 		return Favorite{}, ErrInvalidID
@@ -39,16 +54,47 @@ func (s *Service) Add(ctx context.Context, userID, recipeID string) (Favorite, e
 	}
 
 	row, err := s.q.AddFavorite(ctx, db.AddFavoriteParams{
-		UserID:   uUID,
-		RecipeID: rUID,
+		UserID:        uUID,
+		RecipeID:      rUID,
+		SavedServings: normalizeServings(servings),
 	})
 	if err != nil {
 		return Favorite{}, err
 	}
 	return Favorite{
-		UserID:    uuidToString(row.UserID),
-		RecipeID:  uuidToString(row.RecipeID),
-		CreatedAt: row.CreatedAt.Time,
+		UserID:        uuidToString(row.UserID),
+		RecipeID:      uuidToString(row.RecipeID),
+		SavedServings: normalizeServings(row.SavedServings),
+		CreatedAt:     row.CreatedAt.Time,
+	}, nil
+}
+
+func (s *Service) UpdateServings(ctx context.Context, userID, recipeID string, servings int32) (Favorite, error) {
+	uUID, err := parseUUID(userID)
+	if err != nil {
+		return Favorite{}, ErrInvalidID
+	}
+	rUID, err := parseUUID(recipeID)
+	if err != nil {
+		return Favorite{}, ErrInvalidID
+	}
+
+	row, err := s.q.UpdateFavoriteServings(ctx, db.UpdateFavoriteServingsParams{
+		UserID:        uUID,
+		RecipeID:      rUID,
+		SavedServings: normalizeServings(servings),
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return Favorite{}, ErrNotFound
+		}
+		return Favorite{}, err
+	}
+	return Favorite{
+		UserID:        uuidToString(row.UserID),
+		RecipeID:      uuidToString(row.RecipeID),
+		SavedServings: normalizeServings(row.SavedServings),
+		CreatedAt:     row.CreatedAt.Time,
 	}, nil
 }
 
@@ -79,9 +125,10 @@ func (s *Service) ListByUser(ctx context.Context, userID string) ([]Favorite, er
 	out := make([]Favorite, 0, len(rows))
 	for _, r := range rows {
 		out = append(out, Favorite{
-			UserID:    uuidToString(r.UserID),
-			RecipeID:  uuidToString(r.RecipeID),
-			CreatedAt: r.CreatedAt.Time,
+			UserID:        uuidToString(r.UserID),
+			RecipeID:      uuidToString(r.RecipeID),
+			SavedServings: normalizeServings(r.SavedServings),
+			CreatedAt:     r.CreatedAt.Time,
 		})
 	}
 	return out, nil

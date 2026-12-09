@@ -11,8 +11,8 @@ import {
 import { useAuth } from "@/components/auth";
 import {
   ArrowRightIcon,
+  BookmarkIcon,
   Button,
-  CheckIcon,
   ChevronDownIcon,
   ChevronLeftIcon,
   ClockIcon,
@@ -24,9 +24,10 @@ import { ApiError } from "@/lib/api/auth";
 import { DEFAULT_PIHPS_PROVINCE, fetchRegions } from "@/lib/api/prices";
 import {
   addFavoriteRecipe,
-  fetchFavoriteRecipeIds,
   fetchRecipeDetail,
+  fetchSavedRecipes,
   removeFavoriteRecipe,
+  updateFavoriteServings,
 } from "@/lib/api/recipes";
 import { cn } from "@/lib/cn";
 import { formatDuration, formatRupiah, formatServings } from "@/lib/format";
@@ -114,7 +115,9 @@ export function RecipeDetailView() {
     error: string | null;
   }>({ key: "", detail: null, error: null });
 
-  const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
+  const [savedServingsMap, setSavedServingsMap] = useState<
+    Record<string, number>
+  >({});
   const [favMessage, setFavMessage] = useState<string | null>(null);
   const [isTogglingFav, setIsTogglingFav] = useState(false);
 
@@ -191,16 +194,24 @@ export function RecipeDetailView() {
     };
   }, [recipeId, activeServings, activeRegionId, requestKey]);
 
-  // 3. Sinkronkan status favorit jika user sudah login
+  // 3. Sinkronkan status favorit & porsi tersimpan jika user sudah login
   useEffect(() => {
     if (!user) return;
 
     let isCancelled = false;
-    fetchFavoriteRecipeIds().then((ids) => {
-      if (!isCancelled) {
-        setFavoriteIds(ids);
-      }
-    });
+    fetchSavedRecipes()
+      .then((res) => {
+        if (!isCancelled) {
+          const map: Record<string, number> = {};
+          for (const item of res.data) {
+            map[item.recipe_id] = item.saved_servings || item.target_servings || 2;
+          }
+          setSavedServingsMap(map);
+        }
+      })
+      .catch(() => {
+        // Abaikan jika gagal memeriksa status favorit
+      });
 
     return () => {
       isCancelled = true;
@@ -212,7 +223,11 @@ export function RecipeDetailView() {
   const detail = isSettled ? fetchState.detail : null;
   const errorMessage = isSettled ? fetchState.error : null;
 
-  const isFavorited = recipeId !== "" && favoriteIds.includes(recipeId);
+  const savedServingsForThis =
+    recipeId !== "" ? savedServingsMap[recipeId] : undefined;
+  const isFavorited = savedServingsForThis !== undefined;
+  const hasUnsavedServingsChange =
+    isFavorited && savedServingsForThis !== activeServings;
   const steps = detail ? parseSteps(detail.recipe.steps) : [];
   const matchedPihpsCount = detail
     ? detail.ingredients.filter((item) => item.estimated_price > 0).length
@@ -236,16 +251,52 @@ export function RecipeDetailView() {
     try {
       if (isFavorited) {
         await removeFavoriteRecipe(recipeId);
-        setFavoriteIds((prev) => prev.filter((id) => id !== recipeId));
+        setSavedServingsMap((prev) => {
+          const next = { ...prev };
+          delete next[recipeId];
+          return next;
+        });
       } else {
-        await addFavoriteRecipe(recipeId);
-        setFavoriteIds((prev) => Array.from(new Set([...prev, recipeId])));
+        await addFavoriteRecipe(recipeId, activeServings);
+        setSavedServingsMap((prev) => ({
+          ...prev,
+          [recipeId]: activeServings,
+        }));
       }
     } catch (error) {
       setFavMessage(
         error instanceof ApiError
           ? error.message
           : "Gagal memperbarui status favorit.",
+      );
+    } finally {
+      setIsTogglingFav(false);
+    }
+  }
+
+  async function handleUpdateSavedServings() {
+    if (!recipeId || !user || !isFavorited) return;
+
+    setIsTogglingFav(true);
+    setFavMessage(null);
+    try {
+      const updated = await updateFavoriteServings({
+        recipeId,
+        servings: activeServings,
+        regionId: activeRegionId || undefined,
+      });
+      setSavedServingsMap((prev) => ({
+        ...prev,
+        [recipeId]: updated.saved_servings || activeServings,
+      }));
+      setFavMessage(
+        `Porsi tersimpan diperbarui ke ${formatServings(activeServings)}.`,
+      );
+    } catch (error) {
+      setFavMessage(
+        error instanceof ApiError
+          ? error.message
+          : "Gagal memperbarui porsi tersimpan.",
       );
     } finally {
       setIsTogglingFav(false);
@@ -443,24 +494,63 @@ export function RecipeDetailView() {
                 </div>
 
                 <div className="mt-5 space-y-2">
-                  <Button
-                    type="button"
-                    variant={isFavorited ? "primary" : "outline"}
-                    size="md"
-                    disabled={isTogglingFav}
-                    onClick={() => void handleToggleFavorite()}
-                    className={cn(
-                      "w-full rounded-xl",
-                      !isFavorited ? "border-border-subtle bg-surface" : "",
-                    )}
-                  >
-                    {isFavorited ? <CheckIcon className="h-4 w-4" /> : null}
-                    <span>
-                      {isFavorited
-                        ? "Tersimpan di Favorit"
-                        : "Simpan ke Favorit"}
-                    </span>
-                  </Button>
+                  {user ? (
+                    <>
+                      <Button
+                        type="button"
+                        variant={isFavorited ? "primary" : "outline"}
+                        size="md"
+                        disabled={isTogglingFav}
+                        onClick={() => void handleToggleFavorite()}
+                        className={cn(
+                          "w-full rounded-xl",
+                          !isFavorited ? "border-border-subtle bg-surface" : "",
+                        )}
+                      >
+                        <BookmarkIcon
+                          filled={isFavorited}
+                          className="h-4 w-4"
+                        />
+                        <span>
+                          {isFavorited
+                            ? `Tersimpan (${formatServings(savedServingsForThis)})`
+                            : `Simpan Resep (${formatServings(activeServings)})`}
+                        </span>
+                      </Button>
+
+                      {hasUnsavedServingsChange ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={isTogglingFav}
+                          onClick={() => void handleUpdateSavedServings()}
+                          className="w-full rounded-xl border-brand-border bg-surface text-brand-primary hover:bg-brand-soft"
+                        >
+                          Perbarui Porsi Tersimpan ke{" "}
+                          {formatServings(activeServings)}
+                        </Button>
+                      ) : null}
+
+                      {isFavorited ? (
+                        <Link
+                          href={ROUTES.savedRecipes}
+                          className="inline-flex w-full items-center justify-center gap-1 pt-1 text-xs font-semibold text-brand-primary hover:underline"
+                        >
+                          <span>Lihat semua resep tersimpan</span>
+                          <ArrowRightIcon className="h-3.5 w-3.5" />
+                        </Link>
+                      ) : null}
+                    </>
+                  ) : (
+                    <Link
+                      href={ROUTES.login}
+                      className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-border-subtle bg-surface px-4 text-xs font-semibold text-ink-primary transition-colors hover:border-brand-primary hover:bg-brand-soft hover:text-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+                    >
+                      <BookmarkIcon className="h-4 w-4 text-brand-primary" />
+                      <span>Masuk untuk Simpan Resep</span>
+                    </Link>
+                  )}
 
                   {favMessage ? (
                     <p

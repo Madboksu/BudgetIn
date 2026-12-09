@@ -178,7 +178,9 @@ export function formatServingsRangeLabel(servings: number): string {
   return "5+ Porsi";
 }
 
-export function resolveRecipeThumbnail(recipe: RecommendedRecipe): string {
+export function resolveRecipeThumbnail(
+  recipe: Pick<RecommendedRecipe, "name" | "categories">,
+): string {
   const haystack =
     `${recipe.name} ${recipe.categories.join(" ")}`.toLowerCase();
 

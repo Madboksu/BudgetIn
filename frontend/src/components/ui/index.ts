@@ -6,6 +6,7 @@ export { FormField } from "./FormField";
 export {
   ArrowLeftIcon,
   ArrowRightIcon,
+  BookmarkIcon,
   CheckIcon,
   ChevronDownIcon,
   ChevronLeftIcon,

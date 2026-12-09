@@ -77,11 +77,27 @@ export const budgetPlannerSchema = z.object({
 
 export type BudgetPlannerInput = z.infer<typeof budgetPlannerSchema>;
 
+export const favoriteRecipeItemSchema = z.object({
+  recipe_id: z.string(),
+  name: z.string().optional().default(""),
+  description: z.string().optional().default(""),
+  image_url: z.string().optional().default(""),
+  cook_time_minutes: z.number().optional().default(20),
+  base_servings: z.number().optional().default(2),
+  saved_servings: z.number().optional().default(2),
+  target_servings: z.number().optional().default(2),
+  categories: z.array(z.string()).optional().default([]),
+  estimated_cost: z.number().optional().default(0),
+  matched_ingredients: z.number().optional().default(0),
+  total_ingredients: z.number().optional().default(0),
+  favorited_at: z.string().optional().default(""),
+});
+
+export type FavoriteRecipeItem = z.infer<typeof favoriteRecipeItemSchema>;
+
 export const favoritesListResponseSchema = z.object({
   total: z.number(),
-  data: z.array(
-    z.object({
-      recipe_id: z.string(),
-    }),
-  ),
+  data: z.array(favoriteRecipeItemSchema),
 });
+
+export type FavoritesListResponse = z.infer<typeof favoritesListResponseSchema>;

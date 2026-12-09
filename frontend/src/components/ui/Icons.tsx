@@ -373,3 +373,26 @@ export function TrendDownIcon({ className }: IconProps) {
     </svg>
   );
 }
+
+interface BookmarkIconProps extends IconProps {
+  readonly filled?: boolean;
+}
+
+export function BookmarkIcon({ className, filled = false }: BookmarkIconProps) {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      fill={filled ? "currentColor" : "none"}
+      aria-hidden="true"
+      className={cn("h-4 w-4 shrink-0", className)}
+    >
+      <path
+        d="M5.25 3.75A1.75 1.75 0 0 1 7 2h6a1.75 1.75 0 0 1 1.75 1.75v13.56a.5.5 0 0 1-.777.416L10 15.05l-3.973 2.676a.5.5 0 0 1-.777-.416V3.75Z"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}

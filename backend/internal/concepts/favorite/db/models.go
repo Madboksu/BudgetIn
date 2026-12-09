@@ -94,7 +94,8 @@ type User struct {
 }
 
 type UserFavoriteRecipe struct {
-	UserID    pgtype.UUID      `json:"user_id"`
-	RecipeID  pgtype.UUID      `json:"recipe_id"`
-	CreatedAt pgtype.Timestamp `json:"created_at"`
+	UserID        pgtype.UUID      `json:"user_id"`
+	RecipeID      pgtype.UUID      `json:"recipe_id"`
+	SavedServings int32            `json:"saved_servings"`
+	CreatedAt     pgtype.Timestamp `json:"created_at"`
 }

@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useAuth } from "@/components/auth";
 import { cn } from "@/lib/cn";
+import { ROUTES } from "@/lib/routes";
 import type { NavLinkItem } from "@/types/landing";
 
 interface NavLinksProps {
@@ -19,6 +21,11 @@ export function NavLinks({
   className,
 }: NavLinksProps) {
   const pathname = usePathname();
+  const { user } = useAuth();
+
+  const visibleItems: readonly NavLinkItem[] = user
+    ? [...items, { label: "Saved Recipes", href: ROUTES.savedRecipes }]
+    : items;
 
   return (
     <ul
@@ -29,7 +36,7 @@ export function NavLinks({
         className,
       )}
     >
-      {items.map((item) => {
+      {visibleItems.map((item) => {
         const isActive =
           item.href === "/"
             ? pathname === "/"

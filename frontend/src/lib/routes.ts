@@ -6,6 +6,7 @@ export const ROUTES = {
   prices: "/ingredient-prices",
   recipes: "/recipes",
   recipesPlanner: "/recipes?plan=1",
+  savedRecipes: "/saved-recipes",
 } as const;
 
 export type AppRoute = (typeof ROUTES)[keyof typeof ROUTES];

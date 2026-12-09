@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ClockIcon, UsersIcon } from "@/components/ui";
+import { BookmarkIcon, ClockIcon, UsersIcon } from "@/components/ui";
+import { cn } from "@/lib/cn";
 import { formatDuration, formatRupiah, formatServings } from "@/lib/format";
 import { resolveRecipeThumbnail } from "@/lib/recipe-filters";
 import { buildRecipeDetailPath } from "@/lib/routes";
@@ -12,12 +13,18 @@ interface RecipeCatalogCardProps {
   readonly recipe: RecommendedRecipe;
   readonly activeBudget: number;
   readonly regionId?: string;
+  readonly isSaved?: boolean;
+  readonly isTogglingSave?: boolean;
+  readonly onToggleSave?: (recipeId: string) => void;
 }
 
 export function RecipeCatalogCard({
   recipe,
   activeBudget,
   regionId,
+  isSaved = false,
+  isTogglingSave = false,
+  onToggleSave,
 }: RecipeCatalogCardProps) {
   const thumbnailSrc = resolveRecipeThumbnail(recipe);
   const detailHref = buildRecipeDetailPath(recipe.id, {
@@ -66,6 +73,30 @@ export function RecipeCatalogCard({
               </Link>
             </h2>
           </div>
+
+          {onToggleSave ? (
+            <button
+              type="button"
+              disabled={isTogglingSave}
+              onClick={() => onToggleSave(recipe.id)}
+              aria-pressed={isSaved}
+              aria-label={
+                isSaved
+                  ? `Hapus ${recipe.name} dari resep tersimpan`
+                  : `Simpan ${recipe.name}`
+              }
+              title={isSaved ? "Tersimpan (klik untuk hapus)" : "Simpan resep"}
+              className={cn(
+                "inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border transition-colors disabled:cursor-wait disabled:opacity-50",
+                "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary",
+                isSaved
+                  ? "border-brand-border bg-brand-soft text-brand-primary hover:bg-brand-primary hover:text-white"
+                  : "border-border-subtle bg-surface text-ink-muted hover:border-brand-primary hover:bg-brand-soft hover:text-brand-primary",
+              )}
+            >
+              <BookmarkIcon filled={isSaved} className="h-4 w-4" />
+            </button>
+          ) : null}
         </div>
 
         <p className="mt-2.5 line-clamp-2 text-xs leading-relaxed text-ink-secondary">

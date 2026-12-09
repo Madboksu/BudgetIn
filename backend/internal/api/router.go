@@ -147,6 +147,7 @@ func NewRouter(pool *pgxpool.Pool) http.Handler {
 			r.Use(authHandler.RequireAuth)
 			r.Get("/", favoriteHandler.List)
 			r.Post("/{recipe_id}", favoriteHandler.Add)
+			r.Patch("/{recipe_id}", favoriteHandler.UpdateServings)
 			r.Delete("/{recipe_id}", favoriteHandler.Remove)
 		})
 	})

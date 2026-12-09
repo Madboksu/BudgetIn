@@ -1,8 +1,11 @@
 import { ApiError } from "@/lib/api/auth";
 import {
+  favoriteRecipeItemSchema,
   favoritesListResponseSchema,
   recipeDetailResponseSchema,
   recommendRecipesResponseSchema,
+  type FavoriteRecipeItem,
+  type FavoritesListResponse,
   type RecipeDetailResponse,
   type RecommendRecipesResponse,
 } from "@/lib/schemas";
@@ -101,35 +104,101 @@ export async function fetchRecipeDetail(params: {
   return parsed.data;
 }
 
-export async function fetchFavoriteRecipeIds(): Promise<string[]> {
+export async function fetchSavedRecipes(params?: {
+  readonly servings?: number;
+  readonly regionId?: string;
+  readonly region?: string;
+}): Promise<FavoritesListResponse> {
+  const qs = new URLSearchParams();
+  if (params?.servings) qs.set("servings", String(params.servings));
+  if (params?.regionId) qs.set("region_id", params.regionId);
+  if (params?.region) qs.set("region", params.region);
+
+  const query = qs.toString();
+  let response: Response;
   try {
-    const response = await fetch("/api/v1/favorites", {
+    response = await fetch(`/api/v1/favorites${query ? `?${query}` : ""}`, {
       credentials: "include",
       cache: "no-store",
     });
-    if (!response.ok) return [];
+  } catch {
+    throw new ApiError("Tidak dapat terhubung ke server resep tersimpan.", 0);
+  }
 
-    const raw: unknown = await response.json();
-    const parsed = favoritesListResponseSchema.safeParse(raw);
-    if (!parsed.success) return [];
+  if (response.status === 401) {
+    throw new ApiError("Silakan login untuk melihat resep tersimpan.", 401);
+  }
 
-    return parsed.data.data.map((item) => item.recipe_id);
+  if (!response.ok) {
+    throw new ApiError("Gagal memuat daftar resep tersimpan.", response.status);
+  }
+
+  const raw: unknown = await response.json();
+  const parsed = favoritesListResponseSchema.safeParse(raw);
+  if (!parsed.success) {
+    throw new ApiError("Format daftar resep tersimpan tidak valid.", 500);
+  }
+
+  return parsed.data;
+}
+
+export async function fetchFavoriteRecipeIds(): Promise<string[]> {
+  try {
+    const res = await fetchSavedRecipes();
+    return res.data.map((item) => item.recipe_id);
   } catch {
     return [];
   }
 }
 
-export async function addFavoriteRecipe(recipeId: string): Promise<void> {
+export async function addFavoriteRecipe(
+  recipeId: string,
+  servings = 2,
+): Promise<void> {
   const response = await fetch(
     `/api/v1/favorites/${encodeURIComponent(recipeId)}`,
     {
       method: "POST",
       credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ servings }),
     },
   );
   if (!response.ok) {
     throw new ApiError("Silakan login untuk menyimpan resep favorit.", response.status);
   }
+}
+
+export async function updateFavoriteServings(params: {
+  readonly recipeId: string;
+  readonly servings: number;
+  readonly regionId?: string;
+  readonly region?: string;
+}): Promise<FavoriteRecipeItem> {
+  const qs = new URLSearchParams();
+  if (params.regionId) qs.set("region_id", params.regionId);
+  if (params.region) qs.set("region", params.region);
+  const query = qs.toString();
+
+  const response = await fetch(
+    `/api/v1/favorites/${encodeURIComponent(params.recipeId)}${query ? `?${query}` : ""}`,
+    {
+      method: "PATCH",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ servings: params.servings }),
+    },
+  );
+  if (!response.ok) {
+    throw new ApiError("Gagal memperbarui porsi resep tersimpan.", response.status);
+  }
+
+  const raw: unknown = await response.json();
+  const parsed = favoriteRecipeItemSchema.safeParse(raw);
+  if (!parsed.success) {
+    throw new ApiError("Format pembaruan porsi tidak valid.", 500);
+  }
+  return parsed.data;
 }
 
 export async function removeFavoriteRecipe(recipeId: string): Promise<void> {

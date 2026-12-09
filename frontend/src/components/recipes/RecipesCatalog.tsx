@@ -8,6 +8,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { useAuth } from "@/components/auth";
 import { PricesPagination } from "@/components/prices";
 import {
   ArrowRightIcon,
@@ -22,7 +23,10 @@ import {
 import { ApiError } from "@/lib/api/auth";
 import { DEFAULT_PIHPS_PROVINCE, fetchRegions } from "@/lib/api/prices";
 import {
+  addFavoriteRecipe,
+  fetchFavoriteRecipeIds,
   fetchRecommendedRecipes,
+  removeFavoriteRecipe,
   type RecipeSortId,
 } from "@/lib/api/recipes";
 import { cn } from "@/lib/cn";
@@ -123,6 +127,7 @@ const EMPTY_FETCH_STATE: RecipeFetchState = {
 export function RecipesCatalog() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { user } = useAuth();
 
   const initialSearch = searchParams.get("search") ?? "";
   const queryRegionId = searchParams.get("region_id") ?? "";
@@ -160,6 +165,11 @@ export function RecipesCatalog() {
   const [fetchState, setFetchState] =
     useState<RecipeFetchState>(EMPTY_FETCH_STATE);
   const [reloadNonce, setReloadNonce] = useState(0);
+  const [savedIdsByUser, setSavedIdsByUser] = useState<{
+    userId: string;
+    ids: string[];
+  }>({ userId: "", ids: [] });
+  const [togglingIds, setTogglingIds] = useState<string[]>([]);
 
   // 1. Load live wilayah PIHPS khusus Jawa Timur dari backend
   useEffect(() => {
@@ -257,6 +267,27 @@ export function RecipesCatalog() {
       isCancelled = true;
     };
   }, [savedPlan, activeRegionId, selectedSort, recipeRequestKey]);
+
+  // 3. Sinkronkan resep tersimpan saat user login
+  useEffect(() => {
+    if (!user) return;
+    let isCancelled = false;
+
+    fetchFavoriteRecipeIds().then((ids) => {
+      if (!isCancelled) {
+        setSavedIdsByUser({ userId: user.id, ids });
+      }
+    });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [user]);
+
+  const savedRecipeIds = useMemo(
+    () => (user && savedIdsByUser.userId === user.id ? savedIdsByUser.ids : []),
+    [user, savedIdsByUser],
+  );
 
   // Popup otomatis terbuka jika belum ada rencana budget di session cookie
   const isPlannerOpen =
@@ -432,6 +463,44 @@ export function RecipesCatalog() {
   const handleRetry = useCallback(() => {
     setReloadNonce((prev) => prev + 1);
   }, []);
+
+  const handleToggleSave = useCallback(
+    async (recipeId: string) => {
+      if (!user) return;
+      const currentlySaved = savedRecipeIds.includes(recipeId);
+
+      setTogglingIds((prev) =>
+        prev.includes(recipeId) ? prev : [...prev, recipeId],
+      );
+      try {
+        if (currentlySaved) {
+          await removeFavoriteRecipe(recipeId);
+          setSavedIdsByUser((prev) => ({
+            userId: user.id,
+            ids: (prev.userId === user.id ? prev.ids : []).filter(
+              (id) => id !== recipeId,
+            ),
+          }));
+        } else {
+          await addFavoriteRecipe(recipeId, savedPlan?.servings ?? 2);
+          setSavedIdsByUser((prev) => ({
+            userId: user.id,
+            ids: Array.from(
+              new Set([
+                ...(prev.userId === user.id ? prev.ids : []),
+                recipeId,
+              ]),
+            ),
+          }));
+        }
+      } catch {
+        // Biarkan state sebelumnya jika permintaan gagal
+      } finally {
+        setTogglingIds((prev) => prev.filter((id) => id !== recipeId));
+      }
+    },
+    [user, savedRecipeIds, savedPlan],
+  );
 
   return (
     <main className="flex-1 py-8 sm:py-10">
@@ -709,6 +778,15 @@ export function RecipesCatalog() {
                           recipe={recipe}
                           activeBudget={savedPlan.budget}
                           regionId={activeRegionId}
+                          isSaved={savedRecipeIds.includes(recipe.id)}
+                          isTogglingSave={togglingIds.includes(recipe.id)}
+                          onToggleSave={
+                            user
+                              ? (id) => {
+                                  void handleToggleSave(id);
+                                }
+                              : undefined
+                          }
                         />
                       ))}
                     </div>

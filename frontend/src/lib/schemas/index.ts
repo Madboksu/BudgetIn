@@ -31,6 +31,7 @@ export type {
 } from "./prices.schema";
 export {
   budgetPlannerSchema,
+  favoriteRecipeItemSchema,
   favoritesListResponseSchema,
   recipeDetailResponseSchema,
   recipeIngredientDetailSchema,
@@ -39,6 +40,8 @@ export {
 } from "./recipes.schema";
 export type {
   BudgetPlannerInput,
+  FavoriteRecipeItem,
+  FavoritesListResponse,
   RecipeDetailResponse,
   RecipeIngredientDetail,
   RecommendedRecipe,
