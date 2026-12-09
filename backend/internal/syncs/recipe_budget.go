@@ -98,13 +98,20 @@ func (s *RecipeBudgetSync) ImportCSV(ctx context.Context, csvPath string, perCat
 	}
 
 	resolveMatch := func(matchKey string) (string, bool) {
-		if !strings.HasPrefix(matchKey, "pihps:") {
-			return "", false
-		}
-		kw := strings.TrimPrefix(matchKey, "pihps:")
-		for _, ing := range allIngredients {
-			if strings.HasPrefix(ing.ExternalCode, "com_") && strings.Contains(strings.ToLower(ing.Name), kw) {
-				return ing.ID, true
+		switch {
+		case strings.HasPrefix(matchKey, "pihps:"):
+			kw := strings.TrimPrefix(matchKey, "pihps:")
+			for _, ing := range allIngredients {
+				if strings.HasPrefix(ing.ExternalCode, "com_") && strings.Contains(strings.ToLower(ing.Name), kw) {
+					return ing.ID, true
+				}
+			}
+		case strings.HasPrefix(matchKey, "siskaperbapo:"):
+			kw := strings.TrimPrefix(matchKey, "siskaperbapo:")
+			for _, ing := range allIngredients {
+				if strings.HasPrefix(ing.ExternalCode, "siskaperbapo:") && strings.Contains(strings.ToLower(ing.Name), kw) {
+					return ing.ID, true
+				}
 			}
 		}
 		return "", false
