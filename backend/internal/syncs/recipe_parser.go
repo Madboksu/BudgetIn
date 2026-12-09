@@ -295,6 +295,39 @@ func classifyIngredient(rawName string) (string, string) {
 		}
 	}
 
+	// 3. Cek kecocokan ke komoditas tambahan SISKAPERBAPO Jawa Timur
+	siskaperbapoRules := []struct {
+		matchKeyword    string
+		siskaperbapoKey string
+	}{
+		{"tomat", "siskaperbapo:tomat"},
+		{"wortel", "siskaperbapo:wortel"},
+		{"kentang", "siskaperbapo:kentang"},
+		{"kubis", "siskaperbapo:kol/kubis"},
+		{"kol", "siskaperbapo:kol/kubis"},
+		{"buncis", "siskaperbapo:buncis"},
+		{"tepung terigu", "siskaperbapo:tepung terigu"},
+		{"terigu", "siskaperbapo:tepung terigu"},
+		{"ikan teri", "siskaperbapo:ikan asin teri"},
+		{"teri", "siskaperbapo:ikan asin teri"},
+		{"bandeng", "siskaperbapo:ikan bandeng"},
+		{"kembung", "siskaperbapo:ikan kembung"},
+		{"tongkol", "siskaperbapo:ikan tongkol"},
+		{"tuna", "siskaperbapo:ikan tuna"},
+		{"cakalang", "siskaperbapo:ikan cakalang"},
+		{"kacang hijau", "siskaperbapo:kacang hijau"},
+		{"kacang tanah", "siskaperbapo:kacang tanah"},
+		{"kedelai", "siskaperbapo:kacang kedelai"},
+		{"jagung", "siskaperbapo:jagung pipilan"},
+		{"singkong", "siskaperbapo:ketela pohon"},
+		{"ketela", "siskaperbapo:ketela pohon"},
+	}
+	for _, rule := range siskaperbapoRules {
+		if strings.Contains(lower, rule.matchKeyword) {
+			return rule.siskaperbapoKey, "matched"
+		}
+	}
+
 	return "", "unmatched"
 }
 
