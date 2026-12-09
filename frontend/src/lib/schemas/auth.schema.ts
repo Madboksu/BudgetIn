@@ -1,7 +1,4 @@
 import { z } from "zod";
-import { REGION_OPTIONS } from "@/data/auth.mock";
-
-const VALID_REGIONS = new Set(REGION_OPTIONS.map((option) => option.value));
 
 export const loginSchema = z.object({
   email: z
@@ -31,10 +28,8 @@ export const registerSchema = z
     confirmPassword: z.string().min(1, "Konfirmasi password wajib diisi."),
     region: z
       .string()
-      .refine(
-        (value) => VALID_REGIONS.has(value),
-        "Silakan pilih wilayah terlebih dahulu.",
-      ),
+      .trim()
+      .min(1, "Silakan pilih wilayah terlebih dahulu."),
     acceptTerms: z
       .boolean()
       .refine(

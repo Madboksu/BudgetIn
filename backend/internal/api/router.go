@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 	"time"
 
@@ -76,6 +77,16 @@ func NewRouter(pool *pgxpool.Pool) http.Handler {
 		recipeSvc,
 		recipeBudgetSync,
 	)
+
+	// Panaskan cache harga & resep di latar belakang agar request pertama langsung cepat
+	if pool != nil {
+		go func() {
+			warmCtx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+			defer cancel()
+			priceSync.WarmCache(warmCtx)
+			recipeBudgetSync.WarmCache(warmCtx)
+		}()
+	}
 
 	ingredientHandler := NewIngredientHandler(ingredientSvc)
 	priceHandler := NewPriceHandler(regionSvc, priceSync)

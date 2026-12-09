@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"budgetin/backend/internal/concepts/category"
@@ -19,7 +20,18 @@ import (
 	"budgetin/backend/internal/concepts/priceobservation"
 	"budgetin/backend/internal/concepts/recipe"
 	"budgetin/backend/internal/concepts/region"
+
+	"golang.org/x/sync/errgroup"
 )
+
+type cachedRecipeCatalog struct {
+	recipes        []recipe.Recipe
+	ingByRecipe    map[string][]recipe.RecipeIngredient
+	catsByRecipe   map[string][]string
+	regions        []region.Region
+	pricesByRegion map[string]map[string]float64
+	expiresAt      time.Time
+}
 
 type RecipeBudgetSync struct {
 	recipes     *recipe.Service
@@ -28,6 +40,9 @@ type RecipeBudgetSync struct {
 	regions     *region.Service
 	sources     *datasource.Service
 	prices      *priceobservation.Service
+
+	cacheMu      sync.RWMutex
+	catalogCache *cachedRecipeCatalog
 }
 
 func NewRecipeBudgetSync(
@@ -283,8 +298,168 @@ func (s *RecipeBudgetSync) ImportCSV(ctx context.Context, csvPath string, perCat
 		}
 	}
 
+	s.invalidateCatalogCache()
 	summary.DurationMs = time.Since(started).Milliseconds()
 	return summary, nil
+}
+
+func (s *RecipeBudgetSync) invalidateCatalogCache() {
+	s.cacheMu.Lock()
+	s.catalogCache = nil
+	s.cacheMu.Unlock()
+}
+
+// WarmCache memanaskan cache katalog resep & harga di latar belakang saat server mulai berjalan.
+func (s *RecipeBudgetSync) WarmCache(ctx context.Context) {
+	_, _ = s.loadCatalog(ctx)
+}
+
+func (s *RecipeBudgetSync) loadCatalog(ctx context.Context) (*cachedRecipeCatalog, error) {
+	now := time.Now()
+	s.cacheMu.RLock()
+	cached := s.catalogCache
+	s.cacheMu.RUnlock()
+
+	if cached != nil && now.Before(cached.expiresAt) {
+		return cached, nil
+	}
+
+	var (
+		recipes    []recipe.Recipe
+		allRecIngs []recipe.RecipeIngredient
+		cats       []category.Category
+		mappings   []category.RecipeCategoryMapping
+		regions    []region.Region
+		allObs     []priceobservation.Observation
+	)
+
+	// Muat seluruh katalog resep & harga terbaru secara paralel dalam 1 round-trip
+	g, gCtx := errgroup.WithContext(ctx)
+	g.Go(func() error {
+		var err error
+		recipes, err = s.recipes.List(gCtx, "", "")
+		return err
+	})
+	g.Go(func() error {
+		var err error
+		allRecIngs, err = s.recipes.ListAllIngredients(gCtx)
+		return err
+	})
+	g.Go(func() error {
+		var err error
+		cats, err = s.categories.List(gCtx)
+		return err
+	})
+	g.Go(func() error {
+		var err error
+		mappings, err = s.categories.ListAllMappings(gCtx)
+		return err
+	})
+	g.Go(func() error {
+		var err error
+		regions, err = s.regions.List(gCtx, "", "")
+		return err
+	})
+	g.Go(func() error {
+		var err error
+		allObs, err = s.prices.ListLatest(gCtx, "", "")
+		return err
+	})
+
+	if err := g.Wait(); err != nil {
+		return nil, err
+	}
+
+	ingByRecipe := make(map[string][]recipe.RecipeIngredient, len(recipes))
+	for _, ri := range allRecIngs {
+		ingByRecipe[ri.RecipeID] = append(ingByRecipe[ri.RecipeID], ri)
+	}
+
+	catNameByID := make(map[string]string, len(cats))
+	for _, c := range cats {
+		catNameByID[c.ID] = c.Name
+	}
+
+	catsByRecipe := make(map[string][]string, len(recipes))
+	for _, m := range mappings {
+		if name, ok := catNameByID[m.CategoryID]; ok {
+			catsByRecipe[m.RecipeID] = append(catsByRecipe[m.RecipeID], name)
+		}
+	}
+
+	pricesByRegion := make(map[string]map[string]float64, len(regions))
+	for _, o := range allObs {
+		qty := o.PriceQuantity
+		if qty <= 0 {
+			qty = 1
+		}
+		if pricesByRegion[o.RegionID] == nil {
+			pricesByRegion[o.RegionID] = make(map[string]float64)
+		}
+		pricesByRegion[o.RegionID][o.IngredientID] = o.Price / qty
+	}
+
+	fresh := &cachedRecipeCatalog{
+		recipes:        recipes,
+		ingByRecipe:    ingByRecipe,
+		catsByRecipe:   catsByRecipe,
+		regions:        regions,
+		pricesByRegion: pricesByRegion,
+		expiresAt:      time.Now().Add(defaultCacheTTL),
+	}
+
+	s.cacheMu.Lock()
+	s.catalogCache = fresh
+	s.cacheMu.Unlock()
+
+	return fresh, nil
+}
+
+func resolveRegionsFromSlice(regions []region.Region, regionID, regionSearch string) (*region.Region, *region.Region, error) {
+	var target *region.Region
+	var fallback *region.Region
+
+	trimmedID := strings.TrimSpace(regionID)
+	searchLower := strings.ToLower(strings.TrimSpace(regionSearch))
+	provLower := strings.ToLower(DefaultTargetProvince)
+
+	for i := range regions {
+		r := regions[i]
+		if strings.EqualFold(r.RegionLevel, "provinsi") && strings.ToLower(r.Name) == provLower {
+			copyR := r
+			fallback = &copyR
+		}
+		if trimmedID != "" && r.ID == trimmedID {
+			copyR := r
+			target = &copyR
+		} else if trimmedID == "" && searchLower != "" && target == nil && strings.Contains(strings.ToLower(r.Name), searchLower) {
+			copyR := r
+			target = &copyR
+		}
+	}
+
+	if trimmedID != "" && target == nil {
+		return nil, nil, region.ErrNotFound
+	}
+	if target == nil {
+		target = fallback
+	}
+	return target, fallback, nil
+}
+
+func buildPriceMapFromCatalog(cat *cachedRecipeCatalog, target, fallback *region.Region) map[string]float64 {
+	pricePerUnit := make(map[string]float64)
+	if fallback != nil {
+		for ingID, price := range cat.pricesByRegion[fallback.ID] {
+			pricePerUnit[ingID] = price
+		}
+	}
+	if target != nil && (fallback == nil || target.ID != fallback.ID) {
+		for ingID, price := range cat.pricesByRegion[target.ID] {
+			pricePerUnit[ingID] = price
+		}
+	}
+	return pricePerUnit
 }
 
 type RecommendFilter struct {
@@ -333,59 +508,44 @@ func (s *RecipeBudgetSync) RecommendRecipes(ctx context.Context, filter Recommen
 		limit = 50
 	}
 
-	targetRegion, fallbackRegion, err := s.resolveTargetRegions(ctx, filter.RegionID, filter.RegionSearch)
+	catalog, err := s.loadCatalog(ctx)
 	if err != nil {
 		return RecommendResponse{}, err
 	}
 
-	priceByIngredient, err := s.buildIngredientPriceMap(ctx, targetRegion, fallbackRegion)
+	targetRegion, fallbackRegion, err := resolveRegionsFromSlice(catalog.regions, filter.RegionID, filter.RegionSearch)
 	if err != nil {
 		return RecommendResponse{}, err
 	}
 
-	recipes, err := s.recipes.List(ctx, filter.Search, "")
-	if err != nil {
-		return RecommendResponse{}, err
-	}
-	allRecIngs, err := s.recipes.ListAllIngredients(ctx)
-	if err != nil {
-		return RecommendResponse{}, err
-	}
-	ingByRecipe := make(map[string][]recipe.RecipeIngredient)
-	for _, ri := range allRecIngs {
-		ingByRecipe[ri.RecipeID] = append(ingByRecipe[ri.RecipeID], ri)
-	}
+	priceByIngredient := buildPriceMapFromCatalog(catalog, targetRegion, fallbackRegion)
 
-	cats, err := s.categories.List(ctx)
-	if err != nil {
-		return RecommendResponse{}, err
-	}
-	catNameByID := make(map[string]string, len(cats))
-	for _, c := range cats {
-		catNameByID[c.ID] = c.Name
-	}
-
-	mappings, err := s.categories.ListAllMappings(ctx)
-	if err != nil {
-		return RecommendResponse{}, err
-	}
-	catsByRecipe := make(map[string][]string)
-	for _, m := range mappings {
-		if name, ok := catNameByID[m.CategoryID]; ok {
-			catsByRecipe[m.RecipeID] = append(catsByRecipe[m.RecipeID], name)
-		}
-	}
-
+	searchLower := strings.ToLower(strings.TrimSpace(filter.Search))
 	catFilter := strings.ToLower(strings.TrimSpace(filter.Category))
-	results := make([]RecommendedRecipe, 0, len(recipes))
+	results := make([]RecommendedRecipe, 0, len(catalog.recipes))
 
-	for _, rec := range recipes {
-		recCats := catsByRecipe[rec.ID]
+	for _, rec := range catalog.recipes {
+		recCats := catalog.catsByRecipe[rec.ID]
 		if catFilter != "" && !containsCategory(recCats, catFilter) {
 			continue
 		}
 
-		items := ingByRecipe[rec.ID]
+		items := catalog.ingByRecipe[rec.ID]
+		if searchLower != "" {
+			matchedText := strings.Contains(strings.ToLower(rec.Name), searchLower)
+			if !matchedText {
+				for _, it := range items {
+					if strings.Contains(strings.ToLower(it.RawIngredientName), searchLower) {
+						matchedText = true
+						break
+					}
+				}
+			}
+			if !matchedText {
+				continue
+			}
+		}
+
 		estCost, matched := estimateRecipeCost(rec.BaseServings, servings, items, priceByIngredient)
 		if estCost <= 0 {
 			continue

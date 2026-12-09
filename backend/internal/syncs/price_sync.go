@@ -32,6 +32,11 @@ type cachedRegions struct {
 	expiresAt time.Time
 }
 
+type cachedHistory struct {
+	response  PriceHistoryResponse
+	expiresAt time.Time
+}
+
 type PriceSync struct {
 	client      *PriceEngineClient
 	ingredients *ingredient.Service
@@ -39,9 +44,10 @@ type PriceSync struct {
 	sources     *datasource.Service
 	prices      *priceobservation.Service
 
-	cacheMu     sync.RWMutex
-	latestCache *cachedLatestSnapshot
-	regionCache *cachedRegions
+	cacheMu      sync.RWMutex
+	latestCache  *cachedLatestSnapshot
+	regionCache  *cachedRegions
+	historyCache map[string]*cachedHistory
 }
 
 func NewPriceSync(
@@ -52,11 +58,12 @@ func NewPriceSync(
 	prices *priceobservation.Service,
 ) *PriceSync {
 	return &PriceSync{
-		client:      client,
-		ingredients: ingredients,
-		regions:     regions,
-		sources:     sources,
-		prices:      prices,
+		client:       client,
+		ingredients:  ingredients,
+		regions:      regions,
+		sources:      sources,
+		prices:       prices,
+		historyCache: make(map[string]*cachedHistory),
 	}
 }
 
@@ -64,11 +71,19 @@ func (s *PriceSync) invalidateCache() {
 	s.cacheMu.Lock()
 	s.latestCache = nil
 	s.regionCache = nil
+	s.historyCache = make(map[string]*cachedHistory)
 	s.cacheMu.Unlock()
 }
 
+// WarmCache memanaskan cache wilayah & harga terbaru di latar belakang saat server mulai berjalan.
+func (s *PriceSync) WarmCache(ctx context.Context) {
+	_, _ = s.loadAllLatestSnapshot(ctx)
+}
+
 // ListRegions mengambil daftar wilayah dengan in-memory cache TTL 10 menit.
-func (s *PriceSync) ListRegions(ctx context.Context, level, search string) ([]region.Region, error) {
+// Jika province diisi (default: "Jawa Timur"), hasil dibatasi ketat hanya untuk
+// provinsi tersebut beserta kabupaten/kota turunannya dari hasil scraping PIHPS.
+func (s *PriceSync) ListRegions(ctx context.Context, level, search, province string) ([]region.Region, error) {
 	now := time.Now()
 
 	s.cacheMu.RLock()
@@ -92,11 +107,13 @@ func (s *PriceSync) ListRegions(ctx context.Context, level, search string) ([]re
 		allRegions = fetched
 	}
 
+	scoped := filterRegionsByProvince(allRegions, province)
+
 	levelFilter := strings.ToLower(strings.TrimSpace(level))
 	searchFilter := strings.ToLower(strings.TrimSpace(search))
 
-	out := make([]region.Region, 0, len(allRegions))
-	for _, r := range allRegions {
+	out := make([]region.Region, 0, len(scoped))
+	for _, r := range scoped {
 		if levelFilter != "" && strings.ToLower(r.RegionLevel) != levelFilter {
 			continue
 		}
@@ -106,6 +123,32 @@ func (s *PriceSync) ListRegions(ctx context.Context, level, search string) ([]re
 		out = append(out, r)
 	}
 	return out, nil
+}
+
+func filterRegionsByProvince(allRegions []region.Region, province string) []region.Region {
+	provFilter := strings.TrimSpace(province)
+	if provFilter == "" || strings.EqualFold(provFilter, "all") {
+		return allRegions
+	}
+
+	var provID string
+	for _, r := range allRegions {
+		if strings.EqualFold(r.RegionLevel, "provinsi") && strings.EqualFold(strings.TrimSpace(r.Name), provFilter) {
+			provID = r.ID
+			break
+		}
+	}
+	if provID == "" {
+		return []region.Region{}
+	}
+
+	out := make([]region.Region, 0, len(allRegions))
+	for _, r := range allRegions {
+		if r.ID == provID || r.ParentRegionID == provID {
+			out = append(out, r)
+		}
+	}
+	return out
 }
 
 type SyncSummary struct {
@@ -659,53 +702,92 @@ func (s *PriceSync) GetPriceHistory(ctx context.Context, ingredientID, regionID 
 		days = 90
 	}
 
-	since := time.Now().UTC().AddDate(0, 0, -days)
+	cacheKey := strings.TrimSpace(ingredientID) + "|" + strings.TrimSpace(regionID)
+	now := time.Now()
 
-	var (
-		ing     ingredient.Ingredient
-		reg     region.Region
-		obsList []priceobservation.Observation
-	)
+	s.cacheMu.RLock()
+	cached := s.historyCache[cacheKey]
+	s.cacheMu.RUnlock()
 
-	// Jalankan 3 query secara paralel
-	g, gCtx := errgroup.WithContext(ctx)
-	g.Go(func() error {
-		var err error
-		ing, err = s.ingredients.GetByID(gCtx, ingredientID)
-		return err
-	})
-	g.Go(func() error {
-		var err error
-		reg, err = s.regions.GetByID(gCtx, regionID)
-		return err
-	})
-	g.Go(func() error {
-		var err error
-		obsList, err = s.prices.ListHistory(gCtx, ingredientID, regionID, since)
-		return err
-	})
+	var fullResp PriceHistoryResponse
+	if cached != nil && now.Before(cached.expiresAt) {
+		fullResp = cached.response
+	} else {
+		// Selalu ambil 90 hari sekali lalu cache, sehingga ganti tab 7/30/90 hari langsung dari memori
+		since90 := now.UTC().AddDate(0, 0, -90)
 
-	if err := g.Wait(); err != nil {
-		return PriceHistoryResponse{}, err
+		var (
+			ing     ingredient.Ingredient
+			reg     region.Region
+			obsList []priceobservation.Observation
+		)
+
+		g, gCtx := errgroup.WithContext(ctx)
+		g.Go(func() error {
+			var err error
+			ing, err = s.ingredients.GetByID(gCtx, ingredientID)
+			return err
+		})
+		g.Go(func() error {
+			var err error
+			reg, err = s.regions.GetByID(gCtx, regionID)
+			return err
+		})
+		g.Go(func() error {
+			var err error
+			obsList, err = s.prices.ListHistory(gCtx, ingredientID, regionID, since90)
+			return err
+		})
+
+		if err := g.Wait(); err != nil {
+			return PriceHistoryResponse{}, err
+		}
+
+		points := make([]PriceHistoryPoint, 0, len(obsList))
+		for _, o := range obsList {
+			points = append(points, PriceHistoryPoint{
+				Date:      o.ObservedAt.Format("2006-01-02"),
+				Price:     o.Price,
+				Quantity:  o.PriceQuantity,
+				Unit:      o.PriceUnit,
+				FetchedAt: o.FetchedAt,
+			})
+		}
+
+		fullResp = PriceHistoryResponse{
+			Sumber:     DefaultSourceName,
+			Disclaimer: DefaultDisclaimer,
+			Ingredient: ing,
+			Region:     reg,
+			History:    points,
+		}
+
+		s.cacheMu.Lock()
+		s.historyCache[cacheKey] = &cachedHistory{
+			response:  fullResp,
+			expiresAt: time.Now().Add(defaultCacheTTL),
+		}
+		s.cacheMu.Unlock()
 	}
 
-	points := make([]PriceHistoryPoint, 0, len(obsList))
-	for _, o := range obsList {
-		points = append(points, PriceHistoryPoint{
-			Date:      o.ObservedAt.Format("2006-01-02"),
-			Price:     o.Price,
-			Quantity:  o.PriceQuantity,
-			Unit:      o.PriceUnit,
-			FetchedAt: o.FetchedAt,
-		})
+	if days >= 90 {
+		return fullResp, nil
+	}
+
+	cutoff := now.UTC().AddDate(0, 0, -days).Format("2006-01-02")
+	sliced := make([]PriceHistoryPoint, 0, len(fullResp.History))
+	for _, pt := range fullResp.History {
+		if pt.Date >= cutoff {
+			sliced = append(sliced, pt)
+		}
 	}
 
 	return PriceHistoryResponse{
-		Sumber:     DefaultSourceName,
-		Disclaimer: DefaultDisclaimer,
-		Ingredient: ing,
-		Region:     reg,
-		History:    points,
+		Sumber:     fullResp.Sumber,
+		Disclaimer: fullResp.Disclaimer,
+		Ingredient: fullResp.Ingredient,
+		Region:     fullResp.Region,
+		History:    sliced,
 	}, nil
 }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { TermsModal } from "@/components/legal";
 import {
   ArrowRightIcon,
@@ -14,6 +14,8 @@ import {
 } from "@/components/ui";
 import { REGION_OPTIONS, REGISTER_COPY } from "@/data/auth.mock";
 import { ApiError, registerUser } from "@/lib/api/auth";
+import { DEFAULT_PIHPS_PROVINCE, fetchRegions } from "@/lib/api/prices";
+import type { RegionOption } from "@/types/auth";
 import { ROUTES } from "@/lib/routes";
 import {
   extractFieldErrors,
@@ -42,6 +44,33 @@ export function RegisterForm() {
   const [apiError, setApiError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isTermsOpen, setIsTermsOpen] = useState(false);
+  const [regionOptions, setRegionOptions] =
+    useState<readonly RegionOption[]>(REGION_OPTIONS);
+
+  useEffect(() => {
+    let isCancelled = false;
+
+    fetchRegions({ province: DEFAULT_PIHPS_PROVINCE })
+      .then((list) => {
+        if (isCancelled || list.length === 0) return;
+        setRegionOptions(
+          list.map((region) => ({
+            value: region.name,
+            label:
+              region.region_level === "provinsi"
+                ? `${region.name} (Rata-rata Provinsi)`
+                : region.name,
+          })),
+        );
+      })
+      .catch(() => {
+        // Fallback ke daftar wilayah PIHPS Jawa Timur bawaan jika backend belum aktif
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -201,7 +230,7 @@ export function RegisterForm() {
             name="region"
             placeholder={REGISTER_COPY.regionPlaceholder}
             leadingIcon={<MapPinIcon />}
-            options={REGION_OPTIONS}
+            options={regionOptions}
             value={values.region}
             disabled={isSubmitting}
             hasError={Boolean(errors.region)}

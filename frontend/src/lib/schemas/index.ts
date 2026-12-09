@@ -30,10 +30,17 @@ export type {
   SyncPricesResponse,
 } from "./prices.schema";
 export {
+  budgetPlannerSchema,
+  favoritesListResponseSchema,
+  recipeDetailResponseSchema,
+  recipeIngredientDetailSchema,
   recommendedRecipeSchema,
   recommendRecipesResponseSchema,
 } from "./recipes.schema";
 export type {
+  BudgetPlannerInput,
+  RecipeDetailResponse,
+  RecipeIngredientDetail,
   RecommendedRecipe,
   RecommendRecipesResponse,
 } from "./recipes.schema";

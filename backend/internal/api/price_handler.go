@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"budgetin/backend/internal/concepts/ingredient"
 	"budgetin/backend/internal/concepts/priceobservation"
@@ -28,16 +29,22 @@ func NewPriceHandler(regions *region.Service, priceSync *syncs.PriceSync) *Price
 func (h *PriceHandler) ListRegions(w http.ResponseWriter, r *http.Request) {
 	level := r.URL.Query().Get("level")
 	search := r.URL.Query().Get("search")
+	province := strings.TrimSpace(r.URL.Query().Get("province"))
+	if province == "" {
+		province = syncs.DefaultTargetProvince
+	}
 
-	items, err := h.priceSync.ListRegions(r.Context(), level, search)
+	items, err := h.priceSync.ListRegions(r.Context(), level, search, province)
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal mengambil daftar wilayah"})
 		return
 	}
 
 	writeJSON(w, http.StatusOK, map[string]any{
-		"total": len(items),
-		"data":  items,
+		"sumber":   syncs.DefaultSourceName,
+		"province": province,
+		"total":    len(items),
+		"data":     items,
 	})
 }
 

@@ -61,10 +61,10 @@ export const REGISTER_COPY = {
   passwordPlaceholder: "Minimal 8 karakter",
   confirmPasswordLabel: "Konfirmasi Password",
   confirmPasswordPlaceholder: "Ulangi password",
-  regionLabel: "Wilayah / Kota",
-  regionPlaceholder: "Pilih wilayah / kota...",
+  regionLabel: "Wilayah / Kota (Jawa Timur)",
+  regionPlaceholder: "Pilih wilayah Jawa Timur...",
   regionHint:
-    "Digunakan untuk menyesuaikan referensi harga bahan pangan SISKAPERBAPO di wilayahmu.",
+    "Digunakan untuk menyesuaikan referensi harga bahan pangan PIHPS Bank Indonesia wilayah Jawa Timur.",
   submitLabel: "Daftar",
   submittingLabel: "Mendaftarkan...",
   hasAccountText: "Sudah punya akun?",
@@ -73,14 +73,14 @@ export const REGISTER_COPY = {
 } as const;
 
 export const REGION_OPTIONS: readonly RegionOption[] = [
-  { value: "surabaya", label: "Kota Surabaya" },
-  { value: "sidoarjo", label: "Kab. Sidoarjo" },
-  { value: "gresik", label: "Kab. Gresik" },
-  { value: "malang", label: "Kota Malang" },
-  { value: "batu", label: "Kota Batu" },
-  { value: "mojokerto", label: "Kota Mojokerto" },
-  { value: "pasuruan", label: "Kota Pasuruan" },
-  { value: "kediri", label: "Kota Kediri" },
-  { value: "jember", label: "Kab. Jember" },
-  { value: "banyuwangi", label: "Kab. Banyuwangi" },
+  { value: "Jawa Timur", label: "Jawa Timur (Rata-rata Provinsi)" },
+  { value: "Kab. Banyuwangi", label: "Kab. Banyuwangi" },
+  { value: "Kab. Jember", label: "Kab. Jember" },
+  { value: "Kab. Sumenep", label: "Kab. Sumenep" },
+  { value: "Kota Blitar", label: "Kota Blitar" },
+  { value: "Kota Kediri", label: "Kota Kediri" },
+  { value: "Kota Madiun", label: "Kota Madiun" },
+  { value: "Kota Malang", label: "Kota Malang" },
+  { value: "Kota Probolinggo", label: "Kota Probolinggo" },
+  { value: "Kota Surabaya", label: "Kota Surabaya" },
 ];

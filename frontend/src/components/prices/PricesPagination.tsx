@@ -9,7 +9,39 @@ interface PricesPaginationProps {
   readonly startIndex: number;
   readonly endIndex: number;
   readonly totalItems: number;
+  readonly itemLabel?: string;
+  readonly ariaLabel?: string;
   readonly onPageChange: (page: number) => void;
+}
+
+type PaginationToken = number | "ellipsis-left" | "ellipsis-right";
+
+function buildPaginationTokens(
+  currentPage: number,
+  totalPages: number,
+): PaginationToken[] {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, index) => index + 1);
+  }
+
+  const tokens: PaginationToken[] = [1];
+  const windowStart = Math.max(2, currentPage - 1);
+  const windowEnd = Math.min(totalPages - 1, currentPage + 1);
+
+  if (windowStart > 2) {
+    tokens.push("ellipsis-left");
+  }
+
+  for (let page = windowStart; page <= windowEnd; page += 1) {
+    tokens.push(page);
+  }
+
+  if (windowEnd < totalPages - 1) {
+    tokens.push("ellipsis-right");
+  }
+
+  tokens.push(totalPages);
+  return tokens;
 }
 
 export function PricesPagination({
@@ -18,15 +50,17 @@ export function PricesPagination({
   startIndex,
   endIndex,
   totalItems,
+  itemLabel = "bahan pangan",
+  ariaLabel = "Navigasi halaman daftar harga",
   onPageChange,
 }: PricesPaginationProps) {
   if (totalItems === 0) return null;
 
-  const pageNumbers = Array.from({ length: totalPages }, (_, index) => index + 1);
+  const tokens = buildPaginationTokens(currentPage, totalPages);
 
   return (
     <div className="flex flex-col items-center justify-center gap-3 border-t border-border-subtle px-5 py-4 text-xs text-ink-muted sm:flex-row sm:gap-5">
-      <nav aria-label="Navigasi halaman daftar harga" className="flex items-center gap-1">
+      <nav aria-label={ariaLabel} className="flex flex-wrap items-center justify-center gap-1">
         <button
           type="button"
           disabled={currentPage <= 1}
@@ -37,14 +71,26 @@ export function PricesPagination({
           <ChevronLeftIcon className="h-4 w-4" />
         </button>
 
-        {pageNumbers.map((page) => {
-          const isActive = page === currentPage;
+        {tokens.map((token) => {
+          if (typeof token !== "number") {
+            return (
+              <span
+                key={token}
+                aria-hidden="true"
+                className="inline-flex h-8 w-6 items-center justify-center text-xs text-ink-muted"
+              >
+                …
+              </span>
+            );
+          }
+
+          const isActive = token === currentPage;
           return (
             <button
-              key={page}
+              key={token}
               type="button"
               aria-current={isActive ? "page" : undefined}
-              onClick={() => onPageChange(page)}
+              onClick={() => onPageChange(token)}
               className={cn(
                 "inline-flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-lg px-2 text-xs font-semibold transition-colors",
                 "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary",
@@ -53,7 +99,7 @@ export function PricesPagination({
                   : "text-ink-secondary hover:bg-surface-muted/70 hover:text-ink-primary",
               )}
             >
-              {page}
+              {token}
             </button>
           );
         })}
@@ -70,7 +116,7 @@ export function PricesPagination({
       </nav>
 
       <p className="tabular-nums text-ink-muted">
-        Menampilkan {startIndex}–{endIndex} dari {totalItems} bahan pangan
+        Menampilkan {startIndex}–{endIndex} dari {totalItems} {itemLabel}
       </p>
     </div>
   );

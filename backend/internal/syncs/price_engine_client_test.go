@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+
+	"budgetin/backend/internal/concepts/region"
 )
 
 type roundTripFunc func(*http.Request) (*http.Response, error)
@@ -103,5 +105,25 @@ func TestPriceEngineClient_Endpoints(t *testing.T) {
 	}
 	if len(snap.Data) != 1 || len(snap.Data[0].Harga) != 2 || snap.Data[0].Harga[1].Harga != 15150 {
 		t.Fatalf("unexpected snapshot: %+v", snap.Data)
+	}
+}
+
+func TestFilterRegionsByProvince_JawaTimurOnly(t *testing.T) {
+	all := []region.Region{
+		{ID: "prov-jatim", Name: "Jawa Timur", RegionLevel: "provinsi"},
+		{ID: "city-sby", ParentRegionID: "prov-jatim", Name: "Kota Surabaya", RegionLevel: "kabupaten_kota"},
+		{ID: "city-mlg", ParentRegionID: "prov-jatim", Name: "Kota Malang", RegionLevel: "kabupaten_kota"},
+		{ID: "prov-jabar", Name: "Jawa Barat", RegionLevel: "provinsi"},
+		{ID: "city-bdg", ParentRegionID: "prov-jabar", Name: "Kota Bandung", RegionLevel: "kabupaten_kota"},
+	}
+
+	got := filterRegionsByProvince(all, DefaultTargetProvince)
+	if len(got) != 3 {
+		t.Fatalf("expected 3 Jawa Timur regions, got %d: %+v", len(got), got)
+	}
+	for _, item := range got {
+		if item.ID != "prov-jatim" && item.ParentRegionID != "prov-jatim" {
+			t.Fatalf("unexpected non-Jawa Timur region: %+v", item)
+		}
 	}
 }

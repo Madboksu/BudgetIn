@@ -100,7 +100,7 @@ export function IngredientPriceDetailView() {
     };
   }, [queryRegionId, reloadNonce]);
 
-  // Fetch riwayat harga dari API Go sesuai rentang waktu terpilih
+  // Fetch penuh 90 hari sekali saja; ganti tab 7 Hari / 1 Bulan / 3 Bulan langsung dipotong di memori (0 ms!)
   useEffect(() => {
     if (!ingredientId || !activeRegionId) return;
 
@@ -109,7 +109,7 @@ export function IngredientPriceDetailView() {
     fetchPriceHistory({
       ingredientId,
       regionId: activeRegionId,
-      days: selectedDays,
+      days: 90,
     })
       .then((data) => {
         if (isCancelled) return;
@@ -134,7 +134,7 @@ export function IngredientPriceDetailView() {
     return () => {
       isCancelled = true;
     };
-  }, [ingredientId, activeRegionId, selectedDays, reloadNonce]);
+  }, [ingredientId, activeRegionId, reloadNonce]);
 
   const recipeKeyword = useMemo(() => {
     if (!historyData) return "";
@@ -188,8 +188,29 @@ export function IngredientPriceDetailView() {
     };
   }, [recipeKeyword, activeRegionId]);
 
+  const visibleHistory = useMemo(() => {
+    const allPoints = historyData?.history ?? [];
+    if (allPoints.length === 0 || selectedDays >= 90) {
+      return allPoints;
+    }
+
+    const latestDateStr = allPoints[allPoints.length - 1].date;
+    const latestTime = new Date(`${latestDateStr}T00:00:00Z`).getTime();
+    if (Number.isNaN(latestTime)) {
+      return allPoints;
+    }
+
+    const cutoffMs = latestTime - selectedDays * 24 * 60 * 60 * 1000;
+    const sliced = allPoints.filter((pt) => {
+      const ptMs = new Date(`${pt.date}T00:00:00Z`).getTime();
+      return !Number.isNaN(ptMs) && ptMs >= cutoffMs;
+    });
+
+    return sliced.length > 0 ? sliced : allPoints.slice(-1);
+  }, [historyData, selectedDays]);
+
   const computedStats = useMemo(() => {
-    const points = historyData?.history ?? [];
+    const points = visibleHistory;
     if (points.length === 0) {
       return {
         currentPrice: 0,
@@ -239,7 +260,7 @@ export function IngredientPriceDetailView() {
       deltaAmount: Math.abs(diff),
       deltaPercent: pct,
     };
-  }, [historyData]);
+  }, [visibleHistory, historyData]);
 
   const activeRange =
     RANGE_OPTIONS.find((opt) => opt.days === selectedDays) ?? RANGE_OPTIONS[1];
@@ -341,10 +362,7 @@ export function IngredientPriceDetailView() {
                       type="button"
                       role="tab"
                       aria-selected={isActive}
-                      onClick={() => {
-                        setSelectedDays(option.days);
-                        setIsLoadingHistory(true);
-                      }}
+                      onClick={() => setSelectedDays(option.days)}
                       className={cn(
                         "cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors",
                         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary",
@@ -366,7 +384,7 @@ export function IngredientPriceDetailView() {
               ) : (
                 <PriceTrendChart
                   ingredientName={historyData.ingredient.name}
-                  history={historyData.history}
+                  history={visibleHistory}
                 />
               )}
             </div>
@@ -387,6 +405,7 @@ export function IngredientPriceDetailView() {
           <div className="lg:col-span-4">
             <RelatedRecipesCard
               ingredientLabel={shortIngredientLabel}
+              regionId={activeRegionId}
               recipes={relatedRecipes}
               isLoading={isLoadingRecipes}
             />

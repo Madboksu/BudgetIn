@@ -56,11 +56,40 @@ async function fetchJson(
   return response.json();
 }
 
+export const DEFAULT_PIHPS_PROVINCE = "Jawa Timur";
+
+function filterRegionsByProvince(
+  regions: ApiRegion[],
+  province: string,
+): ApiRegion[] {
+  const normalizedProvince = province.trim().toLowerCase();
+  if (!normalizedProvince || normalizedProvince === "all") {
+    return regions;
+  }
+
+  const provinceRow = regions.find(
+    (item) =>
+      item.region_level.toLowerCase() === "provinsi" &&
+      item.name.trim().toLowerCase() === normalizedProvince,
+  );
+  if (!provinceRow) {
+    return [];
+  }
+
+  return regions.filter(
+    (item) =>
+      item.id === provinceRow.id || item.parent_region_id === provinceRow.id,
+  );
+}
+
 export async function fetchRegions(params?: {
+  province?: string;
   level?: string;
   search?: string;
 }): Promise<ApiRegion[]> {
+  const targetProvince = params?.province ?? DEFAULT_PIHPS_PROVINCE;
   const qs = new URLSearchParams();
+  if (targetProvince) qs.set("province", targetProvince);
   if (params?.level) qs.set("level", params.level);
   if (params?.search) qs.set("search", params.search);
 
@@ -72,7 +101,7 @@ export async function fetchRegions(params?: {
     throw new ApiError("Format data wilayah dari server tidak valid.", 500);
   }
 
-  return parsed.data.data;
+  return filterRegionsByProvince(parsed.data.data, targetProvince);
 }
 
 export interface FetchLatestPricesParams {

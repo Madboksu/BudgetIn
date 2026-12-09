@@ -1,20 +1,26 @@
 import Link from "next/link";
 import { ArrowRightIcon, ClockIcon } from "@/components/ui";
 import { formatDuration, formatRupiah } from "@/lib/format";
-import { ROUTES } from "@/lib/routes";
+import { buildRecipeDetailPath, buildRecipesPath } from "@/lib/routes";
 import type { RecommendedRecipe } from "@/lib/schemas";
 
 interface RelatedRecipesCardProps {
   readonly ingredientLabel: string;
+  readonly regionId?: string;
   readonly recipes: readonly RecommendedRecipe[];
   readonly isLoading: boolean;
 }
 
 export function RelatedRecipesCard({
   ingredientLabel,
+  regionId,
   recipes,
   isLoading,
 }: RelatedRecipesCardProps) {
+  const allRecipesHref = buildRecipesPath({
+    search: ingredientLabel.split(/\s+/)[0],
+    regionId,
+  });
   return (
     <aside className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-[0_1px_4px_rgba(28,25,23,0.04)]">
       <h2 className="text-base font-extrabold tracking-tight text-ink-primary">
@@ -57,7 +63,7 @@ export function RelatedRecipesCard({
               </div>
 
               <Link
-                href={ROUTES.recipes}
+                href={buildRecipeDetailPath(recipe.id, { regionId })}
                 className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-border-subtle bg-surface px-3 text-xs font-semibold text-ink-primary transition-colors hover:border-brand-primary hover:bg-brand-soft hover:text-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
               >
                 <span>Lihat</span>
@@ -75,7 +81,7 @@ export function RelatedRecipesCard({
 
       <div className="mt-5">
         <Link
-          href={ROUTES.recipes}
+          href={allRecipesHref}
           className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-border-subtle bg-surface text-xs font-semibold text-ink-primary transition-colors hover:border-brand-primary hover:bg-brand-soft hover:text-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
         >
           <span>Lihat Semua Resep {ingredientLabel}</span>

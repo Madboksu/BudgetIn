@@ -104,4 +104,39 @@ func TestPricesLiveDBSmoke(t *testing.T) {
 		}
 		t.Logf("History sample (%s @ %s): %s", first.IngredientName, first.RegionName, histRec.Body.String())
 	}
+
+	// 4. Test categories & recipes/recommend
+	catRec := httptest.NewRecorder()
+	router.ServeHTTP(catRec, httptest.NewRequest(http.MethodGet, "/api/v1/categories", nil))
+	if catRec.Code != http.StatusOK {
+		t.Fatalf("expected /categories 200, got %d: %s", catRec.Code, catRec.Body.String())
+	}
+	t.Logf("Categories: %s", catRec.Body.String())
+
+	recRec := httptest.NewRecorder()
+	router.ServeHTTP(recRec, httptest.NewRequest(http.MethodGet, "/api/v1/recipes/recommend?budget=50000&servings=2&region=Surabaya&limit=10", nil))
+	if recRec.Code != http.StatusOK {
+		t.Fatalf("expected /recipes/recommend 200, got %d: %s", recRec.Code, recRec.Body.String())
+	}
+	var recResp struct {
+		Total int `json:"total"`
+		Data  []struct {
+			ID                 string   `json:"id"`
+			Name               string   `json:"name"`
+			EstimatedCost      float64  `json:"estimated_cost"`
+			Savings            float64  `json:"savings"`
+			CookTimeMinutes    int32    `json:"cook_time_minutes"`
+			Categories         []string `json:"categories"`
+			MatchedIngredients int      `json:"matched_ingredients"`
+			TotalIngredients   int      `json:"total_ingredients"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(recRec.Body.Bytes(), &recResp); err != nil {
+		t.Fatalf("decode recipes: %v", err)
+	}
+	t.Logf("Recommended recipes (budget 50k, 2 servings): %d", recResp.Total)
+	for i, r := range recResp.Data {
+		t.Logf("  Recipe[%d]: %s | Rp%.0f (hemat Rp%.0f) | %dmnt | cats=%v | matched=%d/%d",
+			i, r.Name, r.EstimatedCost, r.Savings, r.CookTimeMinutes, r.Categories, r.MatchedIngredients, r.TotalIngredients)
+	}
 }
