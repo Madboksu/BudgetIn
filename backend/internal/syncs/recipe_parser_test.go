@@ -40,3 +40,49 @@ func TestUnitToKg(t *testing.T) {
 		t.Errorf("expected 0.005, got %v", got)
 	}
 }
+
+func TestClassifyIngredient_ExcludesFalsePositives(t *testing.T) {
+	cases := []struct {
+		rawName    string
+		wantKey    string
+		wantStatus string
+	}{
+		// False positives yang WAJIB ditolak (unmatched, bukan PIHPS)
+		{rawName: "minyak wijen", wantKey: "", wantStatus: "unmatched"},
+		{rawName: "minyak ikan", wantKey: "", wantStatus: "unmatched"},
+		{rawName: "minyak zaitun", wantKey: "", wantStatus: "unmatched"},
+		{rawName: "gula merah", wantKey: "", wantStatus: "unmatched"},
+		{rawName: "gula jawa", wantKey: "", wantStatus: "unmatched"},
+		{rawName: "gula aren", wantKey: "", wantStatus: "unmatched"},
+		{rawName: "tepung beras", wantKey: "", wantStatus: "unmatched"},
+		{rawName: "beras ketan", wantKey: "", wantStatus: "unmatched"},
+		{rawName: "bawang bombay", wantKey: "", wantStatus: "unmatched"},
+		{rawName: "bawang putih bubuk", wantKey: "", wantStatus: "unmatched"},
+		{rawName: "saus cabai", wantKey: "", wantStatus: "unmatched"},
+		{rawName: "cabai hijau besar", wantKey: "", wantStatus: "unmatched"},
+		{rawName: "telur puyuh", wantKey: "", wantStatus: "unmatched"},
+		{rawName: "telur asin", wantKey: "", wantStatus: "unmatched"},
+		{rawName: "bakso sapi", wantKey: "", wantStatus: "unmatched"},
+		{rawName: "sosis ayam", wantKey: "", wantStatus: "unmatched"},
+		{rawName: "ceker ayam", wantKey: "", wantStatus: "unmatched"},
+
+		// Kecocokan PIHPS yang benar (termasuk "telur ayam" -> telur ayam, BUKAN daging ayam!)
+		{rawName: "minyak goreng", wantKey: "pihps:minyak goreng", wantStatus: "matched"},
+		{rawName: "gula pasir", wantKey: "pihps:gula pasir", wantStatus: "matched"},
+		{rawName: "telur ayam", wantKey: "pihps:telur ayam", wantStatus: "matched"},
+		{rawName: "daging ayam fillet", wantKey: "pihps:daging ayam", wantStatus: "matched"},
+		{rawName: "daging sapi bagus, iris tipis-tipis", wantKey: "pihps:daging sapi", wantStatus: "matched"},
+		{rawName: "bawang putih", wantKey: "pihps:bawang putih", wantStatus: "matched"},
+		{rawName: "cabai rawit merah", wantKey: "pihps:cabai rawit", wantStatus: "matched"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.rawName, func(t *testing.T) {
+			gotKey, gotStatus := classifyIngredient(tc.rawName)
+			if gotKey != tc.wantKey || gotStatus != tc.wantStatus {
+				t.Fatalf("classifyIngredient(%q) = (%q, %q), want (%q, %q)",
+					tc.rawName, gotKey, gotStatus, tc.wantKey, tc.wantStatus)
+			}
+		})
+	}
+}

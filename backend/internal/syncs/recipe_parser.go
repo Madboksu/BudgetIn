@@ -221,8 +221,40 @@ func classifyIngredient(rawName string) (string, string) {
 		}
 	}
 
-	// 2. Cek kecocokan ke komoditas PIHPS Bank Indonesia
-	// Urutan penting: lebih spesifik dulu!
+	// 2. Tolak bahan olahan / turunan / komoditas berbeda yang sering mengandung kata komoditas PIHPS
+	// agar tidak salah dikaitkan ke harga PIHPS (mis. "minyak wijen" != "minyak goreng", "gula merah" != "gula pasir")
+	nonPIHPSExclusions := []string{
+		// Minyak non-minyak goreng
+		"minyak wijen", "minyak ikan", "minyak zaitun", "olive oil", "minyak samin",
+		"minyak bawang", "minyak cabe", "minyak cabai", "minyak kelapa", "minyak kacang", "minyak truffle",
+		// Gula non-gula pasir
+		"gula merah", "gula jawa", "gula aren", "gula palem", "gula batu",
+		"gula halus", "gula kelapa", "gula cair", "gula diet", "gula bubuk",
+		// Beras/tepung non-beras reguler
+		"tepung beras", "beras ketan", "beras merah", "beras hitam", "bihun", "cuka beras",
+		// Bawang olahan / beda jenis
+		"bawang bombay", "bawang bombai", "bawang prei", "bawang daun",
+		"bawang goreng", "bawang putih bubuk", "bawang merah bubuk", "bubuk bawang",
+		// Cabai olahan / beda jenis
+		"saus cabai", "saus cabe", "saos cabai", "saos cabe", "saus sambal", "saos sambal",
+		"cabai bubuk", "cabe bubuk", "bubuk cabai", "bubuk cabe", "boncabe", "bon cabe",
+		"cabai kering", "cabe kering", "cabai hijau", "cabe hijau",
+		// Telur non-telur ayam ras
+		"telur puyuh", "telor puyuh", "telur asin", "telor asin",
+		"telur bebek", "telor bebek", "telur itik", "telor itik", "telur ikan", "telor ikan",
+		// Olahan / bagian non-daging utama sapi & ayam
+		"bakso", "sosis", "kornet", "abon", "nugget", "susu",
+		"ceker", "ati ampela", "hati ampela", "ampela", "kulit ayam",
+		"kikil", "babat", "paru", "tulang",
+	}
+	for _, excl := range nonPIHPSExclusions {
+		if strings.Contains(lower, excl) {
+			return "", "unmatched"
+		}
+	}
+
+	// 3. Cek kecocokan ke komoditas PIHPS Bank Indonesia
+	// Urutan penting: lebih spesifik dulu ("telur ayam" harus sebelum "ayam"!)
 	pihpsRules := []struct {
 		matchKeyword string
 		pihpsHint    string
@@ -238,23 +270,21 @@ func classifyIngredient(rawName string) (string, string) {
 		{"cabe merah", "pihps:cabai merah"},
 		{"cabai keriting", "pihps:cabai merah"},
 		{"cabe keriting", "pihps:cabai merah"},
-		{"cabai hijau", "pihps:cabai merah"},
-		{"cabe hijau", "pihps:cabai merah"},
 		{"cabai", "pihps:cabai merah"},
 		{"cabe", "pihps:cabai merah"},
+		{"telur ayam", "pihps:telur ayam"},
+		{"telor ayam", "pihps:telur ayam"},
+		{"telur", "pihps:telur ayam"},
+		{"telor", "pihps:telur ayam"},
 		{"daging sapi", "pihps:daging sapi"},
 		{"iga sapi", "pihps:daging sapi"},
 		{"sandung lamur", "pihps:daging sapi"},
 		{"sapi", "pihps:daging sapi"},
 		{"ayam", "pihps:daging ayam"},
-		{"telur", "pihps:telur ayam"},
-		{"telor", "pihps:telur ayam"},
 		{"minyak goreng", "pihps:minyak goreng"},
 		{"minyak sayur", "pihps:minyak goreng"},
 		{"minyak", "pihps:minyak goreng"},
 		{"gula pasir", "pihps:gula pasir"},
-		{"gula merah", "pihps:gula pasir"},
-		{"gula jawa", "pihps:gula pasir"},
 		{"gula", "pihps:gula pasir"},
 		{"beras", "pihps:beras"},
 		{"nasi", "pihps:beras"},

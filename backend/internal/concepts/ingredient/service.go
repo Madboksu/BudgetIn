@@ -35,32 +35,12 @@ type CreateInput struct {
 	ExternalCode string
 }
 
-type UpdateInput struct {
-	Name         string
-	Category     string
-	BaseUnit     string
-	ExternalCode string
-}
-
 type Service struct {
 	q *db.Queries
 }
 
 func NewService(pool *pgxpool.Pool) *Service {
 	return &Service{q: db.New(pool)}
-}
-
-func (s *Service) Create(ctx context.Context, in CreateInput) (Ingredient, error) {
-	row, err := s.q.CreateIngredient(ctx, db.CreateIngredientParams{
-		Name:         strings.TrimSpace(in.Name),
-		Category:     toText(in.Category),
-		BaseUnit:     toText(in.BaseUnit),
-		ExternalCode: toText(in.ExternalCode),
-	})
-	if err != nil {
-		return Ingredient{}, err
-	}
-	return mapIngredient(row), nil
 }
 
 func (s *Service) UpsertByExternalCode(ctx context.Context, in CreateInput) (Ingredient, error) {
@@ -115,35 +95,6 @@ func (s *Service) List(ctx context.Context, search, category string) ([]Ingredie
 		out = append(out, mapIngredient(r))
 	}
 	return out, nil
-}
-
-func (s *Service) Update(ctx context.Context, id string, in UpdateInput) (Ingredient, error) {
-	uid, err := parseUUID(id)
-	if err != nil {
-		return Ingredient{}, ErrInvalidID
-	}
-	row, err := s.q.UpdateIngredient(ctx, db.UpdateIngredientParams{
-		ID:           uid,
-		Name:         strings.TrimSpace(in.Name),
-		Category:     toText(in.Category),
-		BaseUnit:     toText(in.BaseUnit),
-		ExternalCode: toText(in.ExternalCode),
-	})
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return Ingredient{}, ErrNotFound
-		}
-		return Ingredient{}, err
-	}
-	return mapIngredient(row), nil
-}
-
-func (s *Service) Delete(ctx context.Context, id string) error {
-	uid, err := parseUUID(id)
-	if err != nil {
-		return ErrInvalidID
-	}
-	return s.q.DeleteIngredient(ctx, uid)
 }
 
 func mapIngredient(r db.Ingredient) Ingredient {
