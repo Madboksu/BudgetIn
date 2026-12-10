@@ -74,6 +74,8 @@ func TestClassifyIngredient_ExcludesFalsePositives(t *testing.T) {
 		{rawName: "daging sapi bagus, iris tipis-tipis", wantKey: "pihps:daging sapi", wantStatus: "matched"},
 		{rawName: "bawang putih", wantKey: "pihps:bawang putih", wantStatus: "matched"},
 		{rawName: "cabai rawit merah", wantKey: "pihps:cabai rawit", wantStatus: "matched"},
+		{rawName: "ikan pindang tongkol", wantKey: "siskaperbapo:ikan tongkol", wantStatus: "matched"},
+		{rawName: "kol iris tipis", wantKey: "siskaperbapo:kol/kubis", wantStatus: "matched"},
 	}
 
 	for _, tc := range cases {

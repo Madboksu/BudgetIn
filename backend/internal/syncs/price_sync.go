@@ -578,9 +578,6 @@ func (s *PriceSync) loadAllLatestSnapshot(ctx context.Context) (LatestPricesResp
 			continue
 		}
 		src := srcMap[obs.SourceID]
-		if src.Name != "" {
-			sourceName = src.Name
-		}
 		if latestFetched == nil || obs.FetchedAt.After(*latestFetched) {
 			t := obs.FetchedAt
 			latestFetched = &t
