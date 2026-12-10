@@ -2,3 +2,5 @@
 .env.local
 
 budgetin-price-engine/
+
+.vercel
