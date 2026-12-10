@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { LocaleToggle, ThemeToggle } from "@/components/preferences";
 import { BrandLogo, Container } from "@/components/ui";
 import { NAV_LINKS } from "@/data/landing.mock";
 import { AccountMenu } from "./AccountMenu";
@@ -22,7 +23,9 @@ export function Navbar() {
           </Suspense>
         </nav>
 
-        <div className="flex items-center justify-end gap-2.5">
+        <div className="flex items-center justify-end gap-2">
+          <LocaleToggle className="hidden sm:inline-flex" />
+          <ThemeToggle />
           <AccountMenu />
           <MobileMenu navLinks={NAV_LINKS} />
         </div>

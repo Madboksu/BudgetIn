@@ -206,7 +206,7 @@ export function BudgetPlannerModal({
             </div>
 
             {errors.budget ? (
-              <p role="alert" className="mt-1.5 text-xs font-medium text-red-600">
+              <p role="alert" className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400">
                 {errors.budget}
               </p>
             ) : null}
@@ -320,7 +320,7 @@ export function BudgetPlannerModal({
                 </button>
               </div>
             ) : errors.regionId ? (
-              <p role="alert" className="mt-1.5 text-xs font-medium text-red-600">
+              <p role="alert" className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400">
                 {errors.regionId}
               </p>
             ) : (

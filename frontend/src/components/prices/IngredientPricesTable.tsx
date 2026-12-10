@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useLocale } from "@/components/preferences";
 import { Button, TrendUpIcon } from "@/components/ui";
 import { formatPriceUnit, formatRupiah } from "@/lib/format";
 import { buildPriceDetailPath } from "@/lib/routes";
@@ -26,6 +27,8 @@ export function IngredientPricesTable({
   onResetFilters,
   onRetry,
 }: IngredientPricesTableProps) {
+  const { t } = useLocale();
+
   if (isLoading) {
     return (
       <div className="divide-y divide-border-subtle/70">
@@ -48,8 +51,8 @@ export function IngredientPricesTable({
   if (errorMessage) {
     return (
       <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
-        <p className="text-sm font-bold text-red-700">
-          Gagal memuat data harga bahan pangan
+        <p className="text-sm font-bold text-red-700 dark:text-red-400">
+          {t("prices.tableError")}
         </p>
         <p className="mt-1 max-w-md text-xs leading-relaxed text-ink-muted">
           {errorMessage}
@@ -61,7 +64,7 @@ export function IngredientPricesTable({
           onClick={onRetry}
           className="mt-4"
         >
-          Coba Lagi
+          {t("common.retry")}
         </Button>
       </div>
     );
@@ -71,10 +74,7 @@ export function IngredientPricesTable({
     return (
       <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
         <p className="text-sm font-semibold text-ink-primary">
-          Bahan pangan tidak ditemukan
-        </p>
-        <p className="mt-1 text-xs text-ink-muted">
-          Coba ubah kata kunci pencarian, kategori, atau pilih wilayah lain.
+          {t("prices.tableEmpty")}
         </p>
         <Button
           type="button"
@@ -83,7 +83,7 @@ export function IngredientPricesTable({
           onClick={onResetFilters}
           className="mt-4 border-border-subtle"
         >
-          Reset Filter
+          {t("recipes.resetPlanner")}
         </Button>
       </div>
     );
@@ -97,22 +97,22 @@ export function IngredientPricesTable({
           <thead>
             <tr className="border-b border-border-subtle bg-surface-muted/65 text-xs font-semibold text-ink-secondary">
               <th scope="col" className="py-3.5 pl-6 pr-4">
-                Bahan Pangan
+                {t("prices.tableColIngredient")}
               </th>
               <th scope="col" className="px-4 py-3.5">
-                Kategori
+                {t("prices.tableColCategory")}
               </th>
               <th scope="col" className="px-4 py-3.5">
                 Satuan
               </th>
               <th scope="col" className="px-4 py-3.5 text-right">
-                Harga Terbaru
+                {t("prices.tableColPrice")}
               </th>
               <th scope="col" className="px-4 py-3.5">
-                Sumber &amp; Update
+                {t("prices.tableColSource")}
               </th>
               <th scope="col" className="py-3.5 pl-4 pr-6 text-right">
-                Aksi
+                {t("prices.tableColAction")}
               </th>
             </tr>
           </thead>

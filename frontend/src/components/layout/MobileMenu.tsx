@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useAuth } from "@/components/auth";
+import { LocaleToggle, ThemeToggle, useLocale } from "@/components/preferences";
 import { Button, CloseIcon, MenuIcon } from "@/components/ui";
 import { ROUTES } from "@/lib/routes";
 import type { NavLinkItem } from "@/types/landing";
@@ -13,6 +14,7 @@ interface MobileMenuProps {
 
 export function MobileMenu({ navLinks }: MobileMenuProps) {
   const { user, logout } = useAuth();
+  const { t } = useLocale();
   const [isOpen, setIsOpen] = useState(false);
 
   const closeMenu = () => setIsOpen(false);
@@ -29,7 +31,7 @@ export function MobileMenu({ navLinks }: MobileMenuProps) {
         onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
         aria-controls="mobile-navigation-drawer"
-        aria-label={isOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
+        aria-label={isOpen ? t("nav.closeMenu") : t("nav.openMenu")}
         className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-border-subtle bg-surface text-ink-primary transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
       >
         {isOpen ? <CloseIcon /> : <MenuIcon />}
@@ -41,13 +43,18 @@ export function MobileMenu({ navLinks }: MobileMenuProps) {
           className="absolute inset-x-0 top-full border-b border-border-subtle bg-surface px-4 pb-5 pt-4 shadow-lg sm:px-6"
         >
           <div className="mx-auto flex max-w-[1280px] flex-col gap-4">
-            <nav aria-label="Navigasi mobile">
+            <nav aria-label={t("nav.mobileAriaLabel")}>
               <NavLinks
                 items={navLinks}
                 orientation="vertical"
                 onNavigate={closeMenu}
               />
             </nav>
+
+            <div className="flex items-center justify-between gap-3 border-t border-border-subtle pt-4">
+              <LocaleToggle />
+              <ThemeToggle showLabel />
+            </div>
 
             <div className="border-t border-border-subtle pt-4">
               {user ? (
@@ -65,9 +72,9 @@ export function MobileMenu({ navLinks }: MobileMenuProps) {
                     variant="outline"
                     size="sm"
                     onClick={() => void handleLogout()}
-                    className="shrink-0 border-red-200 text-red-600 hover:bg-red-50"
+                    className="shrink-0 border-red-200 text-red-600 hover:bg-red-50 dark:border-red-900/60 dark:text-red-400 dark:hover:bg-red-950/40"
                   >
-                    Keluar
+                    {t("nav.logout")}
                   </Button>
                 </div>
               ) : (
@@ -79,7 +86,7 @@ export function MobileMenu({ navLinks }: MobileMenuProps) {
                     onClick={closeMenu}
                     className="w-full border-border-subtle"
                   >
-                    Masuk
+                    {t("nav.signIn")}
                   </Button>
                   <Button
                     href={ROUTES.register}
@@ -88,7 +95,7 @@ export function MobileMenu({ navLinks }: MobileMenuProps) {
                     onClick={closeMenu}
                     className="w-full"
                   >
-                    Daftar
+                    {t("nav.signUp")}
                   </Button>
                 </div>
               )}

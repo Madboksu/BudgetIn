@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import { useLocale } from "@/components/preferences";
 import {
   ArrowRightIcon,
   ChevronLeftIcon,
@@ -20,6 +21,7 @@ interface HeroRecipeCarouselProps {
 }
 
 export function HeroRecipeCarousel({ recipes }: HeroRecipeCarouselProps) {
+  const { locale, t } = useLocale();
   const [activeIndex, setActiveIndex] = useState(0);
   const activeRecipe = recipes[activeIndex] ?? recipes[0];
 
@@ -36,7 +38,7 @@ export function HeroRecipeCarousel({ recipes }: HeroRecipeCarouselProps) {
   return (
     <div
       aria-roledescription="carousel"
-      aria-label="Rekomendasi resep pilihan hari ini"
+      aria-label={t("landing.carouselAriaLabel")}
       className="rounded-2xl border border-border-subtle bg-surface p-3 shadow-[0_10px_28px_rgba(28,25,23,0.07)] sm:p-3.5"
     >
       <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-surface-muted">
@@ -63,7 +65,7 @@ export function HeroRecipeCarousel({ recipes }: HeroRecipeCarouselProps) {
             </h2>
             <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-ink-secondary sm:text-xs">
               <span>
-                Estimasi:{" "}
+                {t("landing.carouselEstimated")}{" "}
                 <strong className="font-semibold text-ink-primary">
                   {formatRupiah(activeRecipe.estimatedCost)}
                 </strong>
@@ -73,14 +75,14 @@ export function HeroRecipeCarousel({ recipes }: HeroRecipeCarouselProps) {
               </span>
               <span className="inline-flex items-center gap-1">
                 <ClockIcon className="h-3.5 w-3.5 text-ink-muted" />
-                {formatDuration(activeRecipe.durationMinutes)}
+                {formatDuration(activeRecipe.durationMinutes, locale)}
               </span>
               <span aria-hidden="true" className="text-border-subtle">
                 •
               </span>
               <span className="inline-flex items-center gap-1">
                 <UsersIcon className="h-3.5 w-3.5 text-ink-muted" />
-                {formatServings(activeRecipe.servings)}
+                {formatServings(activeRecipe.servings, locale)}
               </span>
             </p>
           </div>
@@ -89,7 +91,7 @@ export function HeroRecipeCarousel({ recipes }: HeroRecipeCarouselProps) {
             href={activeRecipe.href}
             className="inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-lg border border-border-subtle bg-surface px-3 text-xs font-semibold text-ink-primary transition-colors hover:border-brand-primary hover:bg-brand-soft hover:text-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary sm:h-9"
           >
-            <span>Lihat Resep</span>
+            <span>{t("landing.carouselViewRecipe")}</span>
             <ArrowRightIcon className="h-3.5 w-3.5" />
           </Link>
         </div>
@@ -100,13 +102,17 @@ export function HeroRecipeCarousel({ recipes }: HeroRecipeCarouselProps) {
         <button
           type="button"
           onClick={goToPrevious}
-          aria-label="Resep sebelumnya"
+          aria-label={t("landing.carouselPrev")}
           className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-border-subtle bg-surface text-ink-secondary transition-colors hover:border-brand-border hover:bg-brand-soft hover:text-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
         >
           <ChevronLeftIcon className="h-3.5 w-3.5" />
         </button>
 
-        <div className="flex items-center gap-1.5" role="tablist" aria-label="Pilih slide resep">
+        <div
+          className="flex items-center gap-1.5"
+          role="tablist"
+          aria-label={t("landing.carouselSelectSlide")}
+        >
           {recipes.map((recipe, index) => {
             const isSelected = index === activeIndex;
             return (
@@ -115,7 +121,9 @@ export function HeroRecipeCarousel({ recipes }: HeroRecipeCarouselProps) {
                 type="button"
                 role="tab"
                 aria-selected={isSelected}
-                aria-label={`Tampilkan ${recipe.title}`}
+                aria-label={t("landing.carouselShowRecipe", {
+                  title: recipe.title,
+                })}
                 onClick={() => setActiveIndex(index)}
                 className={cn(
                   "h-2 cursor-pointer rounded-full transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary",
@@ -131,7 +139,7 @@ export function HeroRecipeCarousel({ recipes }: HeroRecipeCarouselProps) {
         <button
           type="button"
           onClick={goToNext}
-          aria-label="Resep berikutnya"
+          aria-label={t("landing.carouselNext")}
           className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-border-subtle bg-surface text-ink-secondary transition-colors hover:border-brand-border hover:bg-brand-soft hover:text-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
         >
           <ChevronRightIcon className="h-3.5 w-3.5" />

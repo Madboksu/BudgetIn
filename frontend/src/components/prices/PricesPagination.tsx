@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale } from "@/components/preferences";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui";
 import { cn } from "@/lib/cn";
 
@@ -50,22 +51,25 @@ export function PricesPagination({
   startIndex,
   endIndex,
   totalItems,
-  itemLabel = "bahan pangan",
-  ariaLabel = "Navigasi halaman daftar harga",
+  itemLabel,
+  ariaLabel,
   onPageChange,
 }: PricesPaginationProps) {
+  const { t } = useLocale();
   if (totalItems === 0) return null;
 
+  const resolvedItemLabel = itemLabel ?? t("prices.paginationItemLabel");
+  const resolvedAriaLabel = ariaLabel ?? t("prices.paginationAria");
   const tokens = buildPaginationTokens(currentPage, totalPages);
 
   return (
     <div className="flex flex-col items-center justify-center gap-3 border-t border-border-subtle px-5 py-4 text-xs text-ink-muted sm:flex-row sm:gap-5">
-      <nav aria-label={ariaLabel} className="flex flex-wrap items-center justify-center gap-1">
+      <nav aria-label={resolvedAriaLabel} className="flex flex-wrap items-center justify-center gap-1">
         <button
           type="button"
           disabled={currentPage <= 1}
           onClick={() => onPageChange(currentPage - 1)}
-          aria-label="Halaman sebelumnya"
+          aria-label={t("prices.paginationPrev")}
           className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink-primary disabled:cursor-not-allowed disabled:opacity-40"
         >
           <ChevronLeftIcon className="h-4 w-4" />
@@ -108,7 +112,7 @@ export function PricesPagination({
           type="button"
           disabled={currentPage >= totalPages}
           onClick={() => onPageChange(currentPage + 1)}
-          aria-label="Halaman berikutnya"
+          aria-label={t("prices.paginationNext")}
           className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink-primary disabled:cursor-not-allowed disabled:opacity-40"
         >
           <ChevronRightIcon className="h-4 w-4" />
@@ -116,7 +120,12 @@ export function PricesPagination({
       </nav>
 
       <p className="tabular-nums text-ink-muted">
-        Menampilkan {startIndex}–{endIndex} dari {totalItems} {itemLabel}
+        {t("prices.paginationSummary", {
+          start: startIndex,
+          end: endIndex,
+          total: totalItems,
+          itemLabel: resolvedItemLabel,
+        })}
       </p>
     </div>
   );

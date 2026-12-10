@@ -1,5 +1,8 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
+import { useLocale } from "@/components/preferences";
 import { ArrowLeftIcon } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { ROUTES } from "@/lib/routes";
@@ -10,13 +13,29 @@ interface AuthBrandPanelProps {
 }
 
 export function AuthBrandPanel({ content }: AuthBrandPanelProps) {
+  const { t } = useLocale();
   const isDark = content.tone === "dark";
+
+  const eyebrow = isDark
+    ? t("auth.loginPanelEyebrow")
+    : t("auth.registerPanelEyebrow");
+  const headlineLines = isDark
+    ? [
+        t("auth.loginPanelLine1"),
+        t("auth.loginPanelLine2"),
+        t("auth.loginPanelLine3"),
+      ]
+    : [
+        t("auth.registerPanelLine1"),
+        t("auth.registerPanelLine2"),
+        t("auth.registerPanelLine3"),
+      ];
 
   return (
     <aside
       className={cn(
         "relative flex flex-col justify-between overflow-hidden px-6 py-7 sm:px-10 sm:py-9 lg:min-h-dvh lg:px-12 lg:py-12 xl:px-14",
-        isDark ? "bg-ink-primary text-white" : "bg-brand-primary text-white",
+        isDark ? "bg-[#1c1917] text-white" : "bg-brand-primary text-white",
       )}
     >
       <div>
@@ -36,7 +55,7 @@ export function AuthBrandPanel({ content }: AuthBrandPanelProps) {
                 isDark ? "bg-brand-primary" : "bg-white",
               )}
             />
-            <span>{content.eyebrow}</span>
+            <span>{eyebrow}</span>
           </Link>
 
           <Link
@@ -49,12 +68,12 @@ export function AuthBrandPanel({ content }: AuthBrandPanelProps) {
             )}
           >
             <ArrowLeftIcon className="h-3.5 w-3.5" />
-            <span>Home</span>
+            <span>{t("auth.homeShort")}</span>
           </Link>
         </div>
 
         <p className="mt-5 text-2xl font-extrabold leading-[1.18] tracking-[-0.025em] text-white sm:text-3xl lg:mt-8 lg:text-4xl xl:text-[42px]">
-          {content.headlineLines.map((line) => (
+          {headlineLines.map((line) => (
             <span key={line} className="block">
               {line}
             </span>
@@ -69,7 +88,7 @@ export function AuthBrandPanel({ content }: AuthBrandPanelProps) {
             "overflow-hidden rounded-2xl",
             isDark
               ? "border border-brand-primary/30 bg-[#1a1a1d]"
-              : "bg-ink-primary shadow-[0_12px_32px_rgba(0,0,0,0.2)]",
+              : "bg-[#1c1917] shadow-[0_12px_32px_rgba(0,0,0,0.2)]",
           )}
         >
           <Image

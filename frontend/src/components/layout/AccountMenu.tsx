@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/auth";
+import { useLocale } from "@/components/preferences";
 import { BookmarkIcon, UserIcon } from "@/components/ui";
 import { ROUTES } from "@/lib/routes";
 
@@ -17,6 +18,7 @@ function getInitials(name: string): string {
 export function AccountMenu() {
   const router = useRouter();
   const { user, logout } = useAuth();
+  const { t } = useLocale();
   const [isOpen, setIsOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -48,8 +50,8 @@ export function AccountMenu() {
     return (
       <Link
         href={ROUTES.login}
-        title="Masuk atau daftar akun BudgetIN"
-        aria-label="Masuk ke Akun BudgetIN"
+        title={t("nav.signInTitle")}
+        aria-label={t("nav.signInAria")}
         className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-border-subtle bg-surface-muted text-ink-primary transition-colors hover:border-brand-primary hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
       >
         <UserIcon className="h-[18px] w-[18px]" />
@@ -75,7 +77,7 @@ export function AccountMenu() {
         onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
         aria-haspopup="menu"
-        aria-label={`Menu akun ${user.name}`}
+        aria-label={t("nav.accountMenuAria", { name: user.name })}
         className="relative inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-brand-primary text-xs font-bold text-white shadow-xs transition-colors hover:bg-brand-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
       >
         <span>{getInitials(user.name)}</span>
@@ -108,7 +110,7 @@ export function AccountMenu() {
               className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-ink-primary transition-colors hover:bg-brand-soft hover:text-brand-primary"
             >
               <BookmarkIcon className="h-3.5 w-3.5 text-brand-primary" />
-              <span>Resep Tersimpan</span>
+              <span>{t("nav.savedRecipes")}</span>
             </Link>
 
             <button
@@ -116,9 +118,11 @@ export function AccountMenu() {
               role="menuitem"
               disabled={isLoggingOut}
               onClick={() => void handleLogout()}
-              className="flex w-full cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:opacity-60"
+              className="flex w-full cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:opacity-60 dark:text-red-400 dark:hover:bg-red-950/40"
             >
-              <span>{isLoggingOut ? "Keluar..." : "Keluar Akun"}</span>
+              <span>
+                {isLoggingOut ? t("nav.loggingOut") : t("nav.logoutAccount")}
+              </span>
             </button>
           </div>
         </div>

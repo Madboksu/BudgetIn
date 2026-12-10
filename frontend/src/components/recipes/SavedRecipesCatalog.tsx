@@ -375,7 +375,7 @@ export function SavedRecipesCatalog() {
             {actionError ? (
               <p
                 role="alert"
-                className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-medium text-red-700"
+                className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-medium text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
               >
                 {actionError}
               </p>
@@ -392,7 +392,7 @@ export function SavedRecipesCatalog() {
               </div>
             ) : errorMessage ? (
               <div className="rounded-2xl border border-border-subtle bg-surface px-6 py-12 text-center">
-                <p className="text-sm font-bold text-red-700">
+                <p className="text-sm font-bold text-red-700 dark:text-red-400">
                   Gagal memuat resep tersimpan
                 </p>
                 <p className="mt-1 text-xs text-ink-muted">{errorMessage}</p>
@@ -516,7 +516,7 @@ export function SavedRecipesCatalog() {
                               }
                               aria-label={`Hapus ${item.name} dari resep tersimpan`}
                               title="Hapus dari resep tersimpan"
-                              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-brand-border bg-brand-soft text-brand-primary transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:cursor-wait disabled:opacity-50"
+                              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-brand-border bg-brand-soft text-brand-primary transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:cursor-wait disabled:opacity-50 dark:hover:border-red-900/60 dark:hover:bg-red-950/40 dark:hover:text-red-400"
                             >
                               <BookmarkIcon filled className="h-4 w-4" />
                             </button>

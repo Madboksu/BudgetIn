@@ -1,3 +1,6 @@
+"use client";
+
+import { useLocale } from "@/components/preferences";
 import { cn } from "@/lib/cn";
 import { formatShortDate } from "@/lib/format";
 
@@ -10,6 +13,7 @@ export function PriceSourceBadge({
   sourceName,
   observedDate,
 }: PriceSourceBadgeProps) {
+  const { locale } = useLocale();
   const isOfficialPIHPS =
     !sourceName.trim() || sourceName.toLowerCase().includes("pihps");
   const compactSource = isOfficialPIHPS ? "PIHPS BI" : sourceName.trim();
@@ -27,7 +31,7 @@ export function PriceSourceBadge({
         {compactSource}
       </span>
       <span className="text-[11px] text-ink-muted whitespace-nowrap">
-        {formatShortDate(observedDate)}
+        {formatShortDate(observedDate, locale)}
       </span>
     </div>
   );
