@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useLocale } from "@/components/preferences";
 import { ArrowRightIcon, Container, MapPinIcon } from "@/components/ui";
 import { fetchLatestPrices, isLiveScrapedPrice } from "@/lib/api/prices";
 import {
@@ -73,7 +74,7 @@ function mapLiveItemToCard(item: LatestPriceItem): IngredientMarketItem {
 
 interface LivePricesState {
   readonly regionName: string;
-  readonly subtitle: string;
+  readonly observedDateRaw: string | null;
   readonly items: readonly IngredientMarketItem[];
   readonly isLive: boolean;
 }
@@ -81,6 +82,7 @@ interface LivePricesState {
 export function IngredientPricesSection({
   data,
 }: IngredientPricesSectionProps) {
+  const { locale, t } = useLocale();
   const [liveState, setLiveState] = useState<LivePricesState | null>(null);
 
   useEffect(() => {
@@ -108,13 +110,10 @@ export function IngredientPricesSection({
         const featured = selectFeaturedStaples(
           singleRegionItems.length > 0 ? singleRegionItems : liveOnly,
         );
-        const observedDate = featured[0]?.observed_date
-          ? formatShortDate(featured[0].observed_date)
-          : "hari ini";
 
         setLiveState({
           regionName: firstRegionName,
-          subtitle: `Update ${observedDate} • PIHPS Bank Indonesia`,
+          observedDateRaw: featured[0]?.observed_date ?? null,
           items: featured.map(mapLiveItemToCard),
           isLive: true,
         });
@@ -129,7 +128,13 @@ export function IngredientPricesSection({
   }, []);
 
   const displayRegion = liveState?.regionName ?? data.regionName;
-  const displaySubtitle = liveState?.subtitle ?? data.subtitle;
+  const displaySubtitle = liveState
+    ? t("landing.pricesSubtitleLive", {
+        date: liveState.observedDateRaw
+          ? formatShortDate(liveState.observedDateRaw, locale)
+          : t("common.today"),
+      })
+    : t("landing.pricesSubtitleFallback");
   const displayItems = liveState?.items ?? data.items;
 
   return (
@@ -147,7 +152,7 @@ export function IngredientPricesSection({
             >
               <MapPinIcon className="h-5 w-5 text-ink-primary" />
               <span>
-                {data.title} ({displayRegion})
+                {t("landing.pricesTitle")} ({displayRegion})
               </span>
             </h2>
             <p className="mt-0.5 text-xs text-ink-muted">{displaySubtitle}</p>
@@ -157,7 +162,7 @@ export function IngredientPricesSection({
             href={data.viewAllAction.href}
             className="group inline-flex items-center gap-1 text-xs font-semibold text-brand-primary transition-colors hover:text-brand-primary-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-primary sm:text-sm"
           >
-            <span>{data.viewAllAction.label}</span>
+            <span>{t("landing.pricesViewAll")}</span>
             <ArrowRightIcon className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
           </Link>
         </div>
@@ -167,7 +172,7 @@ export function IngredientPricesSection({
             <IngredientPriceCard
               key={item.id}
               item={item}
-              badgeText={liveState?.isLive ? "Live" : undefined}
+              badgeText={liveState?.isLive ? t("common.liveBadge") : undefined}
             />
           ))}
         </div>

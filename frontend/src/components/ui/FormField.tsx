@@ -35,7 +35,7 @@ export function FormField({
       {children}
 
       {error ? (
-        <p role="alert" className="text-xs font-medium text-red-600">
+        <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
           {error}
         </p>
       ) : null}

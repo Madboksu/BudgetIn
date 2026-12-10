@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { useLocale } from "@/components/preferences";
 import {
   ArrowRightIcon,
   Button,
@@ -10,7 +11,6 @@ import {
   PasswordInput,
   TextInput,
 } from "@/components/ui";
-import { LOGIN_COPY } from "@/data/auth.mock";
 import { ApiError, loginUser } from "@/lib/api/auth";
 import { ROUTES } from "@/lib/routes";
 import {
@@ -26,6 +26,7 @@ import { useAuth } from "./AuthProvider";
 export function LoginForm() {
   const router = useRouter();
   const { user, setUser, logout } = useAuth();
+  const { t } = useLocale();
 
   const [values, setValues] = useState<LoginFormValues>({
     email: "",
@@ -75,9 +76,9 @@ export function LoginForm() {
   }
 
   return (
-    <AuthCard title={LOGIN_COPY.title} subtitle={LOGIN_COPY.subtitle} size="sm">
+    <AuthCard title={t("auth.loginTitle")} subtitle={t("auth.loginSubtitle")} size="sm">
       {user ? (
-        <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-3 text-xs text-emerald-900">
+        <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-3 text-xs text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200">
           <p className="font-semibold">
             Kamu sudah masuk sebagai {user.name} ({user.email}).
           </p>
@@ -102,7 +103,7 @@ export function LoginForm() {
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <FormField
           id="login-email"
-          label={LOGIN_COPY.emailLabel}
+          label={t("auth.emailLabel")}
           required
           error={errors.email}
         >
@@ -111,7 +112,7 @@ export function LoginForm() {
             name="email"
             type="email"
             autoComplete="email"
-            placeholder={LOGIN_COPY.emailPlaceholder}
+            placeholder={t("auth.emailPlaceholder")}
             value={values.email}
             disabled={isSubmitting}
             hasError={Boolean(errors.email)}
@@ -127,7 +128,7 @@ export function LoginForm() {
 
         <FormField
           id="login-password"
-          label={LOGIN_COPY.passwordLabel}
+          label={t("auth.passwordLabel")}
           required
           error={errors.password}
         >
@@ -135,7 +136,7 @@ export function LoginForm() {
             id="login-password"
             name="password"
             autoComplete="current-password"
-            placeholder={LOGIN_COPY.passwordPlaceholder}
+            placeholder={t("auth.passwordPlaceholder")}
             value={values.password}
             disabled={isSubmitting}
             hasError={Boolean(errors.password)}
@@ -168,7 +169,7 @@ export function LoginForm() {
               }
               className="h-4 w-4 rounded border-border-subtle accent-brand-primary"
             />
-            <span>{LOGIN_COPY.rememberLabel}</span>
+            <span>{t("auth.rememberLabel")}</span>
           </label>
 
           <button
@@ -180,14 +181,14 @@ export function LoginForm() {
             }
             className="cursor-pointer text-xs font-semibold text-brand-primary underline-offset-4 transition-colors hover:text-brand-primary-hover hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
           >
-            {LOGIN_COPY.forgotPasswordLabel}
+            {t("auth.forgotPasswordLabel")}
           </button>
         </div>
 
         {apiError ? (
           <p
             role="alert"
-            className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700"
+            className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
           >
             {apiError}
           </p>
@@ -211,7 +212,7 @@ export function LoginForm() {
             className="w-full"
           >
             <span>
-              {isSubmitting ? LOGIN_COPY.submittingLabel : LOGIN_COPY.submitLabel}
+              {isSubmitting ? t("auth.loginSubmitting") : t("auth.loginSubmit")}
             </span>
             {!isSubmitting ? <ArrowRightIcon /> : null}
           </Button>
@@ -219,10 +220,10 @@ export function LoginForm() {
       </form>
 
       <AuthFooter
-        promptText={LOGIN_COPY.noAccountText}
-        actionLabel={LOGIN_COPY.registerLinkLabel}
+        promptText={t("auth.noAccountText")}
+        actionLabel={t("auth.registerLink")}
         actionHref={ROUTES.register}
-        backHomeLabel={LOGIN_COPY.backHomeLabel}
+        backHomeLabel={t("auth.backHome")}
       />
     </AuthCard>
   );

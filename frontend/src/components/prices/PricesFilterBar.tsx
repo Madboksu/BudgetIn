@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale } from "@/components/preferences";
 import { ChevronDownIcon, CloseIcon, SearchIcon } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { PriceSortId, PriceSortOption } from "@/types/prices";
@@ -25,13 +26,30 @@ export function PricesFilterBar({
   selectedCategory,
   onCategoryChange,
 }: PricesFilterBarProps) {
+  const { t } = useLocale();
+
+  function translateSortLabel(option: PriceSortOption): string {
+    switch (option.id) {
+      case "name-asc":
+        return t("prices.sortNameAsc");
+      case "price-asc":
+        return t("prices.sortPriceAsc");
+      case "price-desc":
+        return t("prices.sortPriceDesc");
+      case "category-asc":
+        return t("prices.sortCategoryAsc");
+      default:
+        return option.label;
+    }
+  }
+
   return (
     <div className="mt-6 space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         {/* Search Input */}
         <div className="relative w-full sm:max-w-[340px]">
           <label htmlFor="ingredient-table-search" className="sr-only">
-            Cari nama bahan pangan
+            {t("prices.searchAria")}
           </label>
           <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted" />
           <input
@@ -39,7 +57,7 @@ export function PricesFilterBar({
             type="search"
             value={searchQuery}
             onChange={(event) => onSearchChange(event.target.value)}
-            placeholder="Cari nama bahan pangan..."
+            placeholder={t("prices.searchPlaceholder")}
             className={cn(
               "h-10 w-full rounded-xl border border-border-subtle bg-surface pl-10 pr-4 text-sm text-ink-primary shadow-[0_1px_2px_rgba(28,25,23,0.02)]",
               "placeholder:text-ink-muted/85 transition-colors",
@@ -51,7 +69,7 @@ export function PricesFilterBar({
             <button
               type="button"
               onClick={() => onSearchChange("")}
-              aria-label="Hapus pencarian bahan pangan"
+              aria-label={t("prices.clearSearchAria")}
               className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-full p-1 text-ink-muted hover:bg-surface-muted hover:text-ink-primary"
             >
               <CloseIcon className="h-3.5 w-3.5" />
@@ -62,13 +80,13 @@ export function PricesFilterBar({
         {/* Sort Dropdown */}
         <div className="relative w-full sm:w-auto">
           <label htmlFor="ingredient-sort-select" className="sr-only">
-            Urutkan daftar harga bahan pangan
+            {t("prices.sortAria")}
           </label>
           <span
             aria-hidden="true"
             className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-ink-muted"
           >
-            Sort by:
+            {t("prices.sortByLabel")}
           </span>
           <select
             id="ingredient-sort-select"
@@ -76,11 +94,11 @@ export function PricesFilterBar({
             onChange={(event) =>
               onSortChange(event.target.value as PriceSortId)
             }
-            className="h-10 w-full cursor-pointer appearance-none rounded-xl border border-border-subtle bg-surface pl-[60px] pr-9 text-xs font-semibold text-ink-primary shadow-[0_1px_2px_rgba(28,25,23,0.02)] transition-colors hover:border-brand-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15 sm:w-auto sm:min-w-[196px]"
+            className="h-10 w-full cursor-pointer appearance-none rounded-xl border border-border-subtle bg-surface pl-[66px] pr-9 text-xs font-semibold text-ink-primary shadow-[0_1px_2px_rgba(28,25,23,0.02)] transition-colors hover:border-brand-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15 sm:w-auto sm:min-w-[206px]"
           >
             {sortOptions.map((option) => (
               <option key={option.id} value={option.id}>
-                {option.label}
+                {translateSortLabel(option)}
               </option>
             ))}
           </select>
@@ -91,11 +109,13 @@ export function PricesFilterBar({
       {/* Dynamic Category Pills */}
       <div
         role="tablist"
-        aria-label="Filter kategori bahan pangan"
+        aria-label={t("prices.categoryTablistAria")}
         className="flex items-center gap-2 overflow-x-auto pb-1"
       >
         {categories.map((category) => {
           const isActive = category === selectedCategory;
+          const displayCategory =
+            category === "Semua" ? t("common.all") : category;
           return (
             <button
               key={category}
@@ -111,7 +131,7 @@ export function PricesFilterBar({
                   : "border-border-subtle bg-surface text-ink-secondary hover:border-brand-border hover:bg-brand-soft/40 hover:text-ink-primary",
               )}
             >
-              {category}
+              {displayCategory}
             </button>
           );
         })}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useLocale } from "@/components/preferences";
 import { Container } from "@/components/ui";
 import type {
   RecipeFilterId,
@@ -34,11 +35,30 @@ function matchesFilter(
 }
 
 export function RecipeInspirationSection({
-  heading,
   tabs,
   recipes,
 }: RecipeInspirationSectionProps) {
+  const { t } = useLocale();
   const [activeFilter, setActiveFilter] = useState<RecipeFilterId>("all");
+
+  const localizedTabs = useMemo<readonly RecipeFilterTab[]>(
+    () =>
+      tabs.map((tab) => {
+        switch (tab.id) {
+          case "all":
+            return { ...tab, label: t("landing.filterAll") };
+          case "under-25k":
+            return { ...tab, label: t("landing.filterUnder25k") };
+          case "25k-50k":
+            return { ...tab, label: t("landing.filter25kTo50k") };
+          case "quick":
+            return { ...tab, label: t("landing.filterQuick") };
+          default:
+            return tab;
+        }
+      }),
+    [tabs, t],
+  );
 
   const filteredRecipes = useMemo(
     () => recipes.filter((recipe) => matchesFilter(recipe, activeFilter)),
@@ -56,11 +76,11 @@ export function RecipeInspirationSection({
           id="recipe-inspiration-heading"
           className="text-lg font-extrabold tracking-tight text-ink-primary sm:text-xl"
         >
-          {heading}
+          {t("landing.inspirationHeading")}
         </h2>
 
         <RecipeFilterTabs
-          tabs={tabs}
+          tabs={localizedTabs}
           activeTab={activeFilter}
           onChange={setActiveFilter}
         />
@@ -73,7 +93,7 @@ export function RecipeInspirationSection({
           </div>
         ) : (
           <p className="mt-5 rounded-xl border border-border-subtle bg-surface px-4 py-8 text-center text-sm text-ink-muted">
-            Belum ada rekomendasi menu untuk filter ini.
+            {t("landing.inspirationEmpty")}
           </p>
         )}
       </Container>

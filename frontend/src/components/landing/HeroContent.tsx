@@ -1,3 +1,6 @@
+"use client";
+
+import { useLocale } from "@/components/preferences";
 import { ArrowRightIcon, Button } from "@/components/ui";
 import type { HeroContentData } from "@/types/landing";
 
@@ -6,15 +9,21 @@ interface HeroContentProps {
 }
 
 export function HeroContent({ content }: HeroContentProps) {
+  const { t } = useLocale();
+  const descriptionLines = [
+    t("landing.heroDescLine1"),
+    t("landing.heroDescLine2"),
+  ];
+
   return (
     <div>
       <h1
         id="hero-heading"
         className="text-4xl font-extrabold leading-[1.1] tracking-[-0.03em] text-ink-primary sm:text-5xl xl:text-[54px]"
       >
-        <span>{content.headlineStart} </span>
+        <span>{t("landing.heroHeadlineStart")} </span>
         <span className="relative inline-block text-brand-primary">
-          {content.headlineHighlight}
+          {t("landing.heroHeadlineHighlight")}
           <svg
             viewBox="0 0 140 12"
             fill="none"
@@ -30,11 +39,11 @@ export function HeroContent({ content }: HeroContentProps) {
             />
           </svg>
         </span>
-        <span className="block">{content.headlineEnd}</span>
+        <span className="block">{t("landing.heroHeadlineEnd")}</span>
       </h1>
 
       <p className="mt-5 max-w-md text-sm leading-relaxed text-ink-secondary sm:text-[15px]">
-        {content.descriptionLines.map((line) => (
+        {descriptionLines.map((line) => (
           <span key={line} className="block">
             {line}
           </span>
@@ -48,7 +57,7 @@ export function HeroContent({ content }: HeroContentProps) {
           size="lg"
           className="min-w-[164px] rounded-xl"
         >
-          <span>{content.primaryCta.label}</span>
+          <span>{t("landing.heroCta")}</span>
           <ArrowRightIcon />
         </Button>
       </div>

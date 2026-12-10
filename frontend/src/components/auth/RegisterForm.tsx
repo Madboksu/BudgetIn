@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { TermsModal } from "@/components/legal";
+import { useLocale } from "@/components/preferences";
 import {
   ArrowRightIcon,
   Button,
@@ -12,7 +13,7 @@ import {
   SelectInput,
   TextInput,
 } from "@/components/ui";
-import { REGION_OPTIONS, REGISTER_COPY } from "@/data/auth.mock";
+import { REGION_OPTIONS } from "@/data/auth.mock";
 import { ApiError, registerUser } from "@/lib/api/auth";
 import { DEFAULT_PIHPS_PROVINCE, fetchRegions } from "@/lib/api/prices";
 import type { RegionOption } from "@/types/auth";
@@ -31,6 +32,7 @@ import { useAuth } from "./AuthProvider";
 export function RegisterForm() {
   const router = useRouter();
   const { setUser } = useAuth();
+  const { t } = useLocale();
 
   const [values, setValues] = useState<RegisterFormValues>({
     fullName: "",
@@ -110,15 +112,15 @@ export function RegisterForm() {
 
   return (
     <AuthCard
-      title={REGISTER_COPY.title}
-      subtitle={REGISTER_COPY.subtitle}
+      title={t("auth.registerTitle")}
+      subtitle={t("auth.registerSubtitle")}
       size="md"
     >
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <FormField
             id="register-full-name"
-            label={REGISTER_COPY.fullNameLabel}
+            label={t("auth.fullNameLabel")}
             required
             error={errors.fullName}
           >
@@ -127,7 +129,7 @@ export function RegisterForm() {
               name="fullName"
               type="text"
               autoComplete="name"
-              placeholder={REGISTER_COPY.fullNamePlaceholder}
+              placeholder={t("auth.fullNamePlaceholder")}
               value={values.fullName}
               disabled={isSubmitting}
               hasError={Boolean(errors.fullName)}
@@ -143,7 +145,7 @@ export function RegisterForm() {
 
           <FormField
             id="register-email"
-            label={REGISTER_COPY.emailLabel}
+            label={t("auth.emailLabel")}
             required
             error={errors.email}
           >
@@ -152,7 +154,7 @@ export function RegisterForm() {
               name="email"
               type="email"
               autoComplete="email"
-              placeholder={REGISTER_COPY.emailPlaceholder}
+              placeholder={t("auth.emailPlaceholder")}
               value={values.email}
               disabled={isSubmitting}
               hasError={Boolean(errors.email)}
@@ -168,7 +170,7 @@ export function RegisterForm() {
 
           <FormField
             id="register-password"
-            label={REGISTER_COPY.passwordLabel}
+            label={t("auth.passwordLabel")}
             required
             error={errors.password}
           >
@@ -176,7 +178,7 @@ export function RegisterForm() {
               id="register-password"
               name="password"
               autoComplete="new-password"
-              placeholder={REGISTER_COPY.passwordPlaceholder}
+              placeholder={t("auth.registerPasswordPlaceholder")}
               value={values.password}
               disabled={isSubmitting}
               hasError={Boolean(errors.password)}
@@ -191,7 +193,7 @@ export function RegisterForm() {
 
           <FormField
             id="register-confirm-password"
-            label={REGISTER_COPY.confirmPasswordLabel}
+            label={t("auth.confirmPasswordLabel")}
             required
             error={errors.confirmPassword}
           >
@@ -199,7 +201,7 @@ export function RegisterForm() {
               id="register-confirm-password"
               name="confirmPassword"
               autoComplete="new-password"
-              placeholder={REGISTER_COPY.confirmPasswordPlaceholder}
+              placeholder={t("auth.confirmPasswordPlaceholder")}
               value={values.confirmPassword}
               disabled={isSubmitting}
               hasError={Boolean(errors.confirmPassword)}
@@ -221,14 +223,14 @@ export function RegisterForm() {
 
         <FormField
           id="register-region"
-          label={REGISTER_COPY.regionLabel}
+          label={t("auth.regionLabel")}
           required
           error={errors.region}
         >
           <SelectInput
             id="register-region"
             name="region"
-            placeholder={REGISTER_COPY.regionPlaceholder}
+            placeholder={t("auth.regionPlaceholder")}
             leadingIcon={<MapPinIcon />}
             options={regionOptions}
             value={values.region}
@@ -242,7 +244,7 @@ export function RegisterForm() {
             }}
           />
           <p className="text-[11px] leading-relaxed text-ink-muted">
-            {REGISTER_COPY.regionHint}
+            {t("auth.regionHint")}
           </p>
         </FormField>
 
@@ -269,21 +271,21 @@ export function RegisterForm() {
                 htmlFor="register-accept-terms"
                 className="cursor-pointer"
               >
-                Saya menyetujui{" "}
+                {t("auth.agreePrefix")}{" "}
               </label>
               <button
                 type="button"
                 onClick={() => setIsTermsOpen(true)}
                 className="cursor-pointer font-semibold text-brand-primary underline decoration-brand-primary/50 underline-offset-2 transition-colors hover:text-brand-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
               >
-                Syarat &amp; Ketentuan BudgetIN
-              </button>
-              .
+                {t("auth.termsLink")}
+              </button>{" "}
+              {t("auth.agreeSuffix")}
             </span>
           </div>
 
           {errors.acceptTerms ? (
-            <p role="alert" className="mt-1.5 text-xs font-medium text-red-600">
+            <p role="alert" className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400">
               {errors.acceptTerms}
             </p>
           ) : null}
@@ -292,7 +294,7 @@ export function RegisterForm() {
         {apiError ? (
           <p
             role="alert"
-            className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700"
+            className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
           >
             {apiError}
           </p>
@@ -307,18 +309,18 @@ export function RegisterForm() {
         >
           <span>
             {isSubmitting
-              ? REGISTER_COPY.submittingLabel
-              : REGISTER_COPY.submitLabel}
+              ? t("auth.registerSubmitting")
+              : t("auth.registerSubmit")}
           </span>
           {!isSubmitting ? <ArrowRightIcon /> : null}
         </Button>
       </form>
 
       <AuthFooter
-        promptText={REGISTER_COPY.hasAccountText}
-        actionLabel={REGISTER_COPY.loginLinkLabel}
+        promptText={t("auth.hasAccountText")}
+        actionLabel={t("auth.loginLink")}
         actionHref={ROUTES.login}
-        backHomeLabel={REGISTER_COPY.backHomeLabel}
+        backHomeLabel={t("auth.backHome")}
       />
 
       <TermsModal

@@ -1,12 +1,20 @@
+import type { Locale } from "@/lib/i18n/config";
 import type { PriceDeltaStatus } from "@/types/landing";
 
 const idrNumberFormatter = new Intl.NumberFormat("id-ID");
 
-const shortDateFormatter = new Intl.DateTimeFormat("id-ID", {
-  day: "2-digit",
-  month: "short",
-  year: "numeric",
-});
+const shortDateFormatters: Record<Locale, Intl.DateTimeFormat> = {
+  id: new Intl.DateTimeFormat("id-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }),
+  en: new Intl.DateTimeFormat("en-US", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }),
+};
 
 export function formatRupiah(amount: number): string {
   return `Rp ${idrNumberFormatter.format(Math.round(amount))}`;
@@ -15,9 +23,10 @@ export function formatRupiah(amount: number): string {
 export function formatPriceDelta(
   status: PriceDeltaStatus,
   deltaAmount: number,
+  locale: Locale = "id",
 ): string {
   if (status === "stable" || deltaAmount === 0) {
-    return "Tetap";
+    return locale === "en" ? "Stable" : "Tetap";
   }
 
   const formatted = formatRupiah(Math.abs(deltaAmount));
@@ -33,7 +42,10 @@ export function formatPriceUnit(quantity: number, unit: string): string {
   return `${formattedQty} ${cleanUnit}`;
 }
 
-export function formatShortDate(dateValue: string): string {
+export function formatShortDate(
+  dateValue: string,
+  locale: Locale = "id",
+): string {
   const trimmed = dateValue.trim();
   if (!trimmed) return "-";
 
@@ -44,14 +56,17 @@ export function formatShortDate(dateValue: string): string {
     return trimmed;
   }
 
-  return shortDateFormatter.format(parsed);
+  return shortDateFormatters[locale].format(parsed);
 }
 
-export function formatDuration(minutes: number): string {
-  return `${minutes} mnt`;
+export function formatDuration(minutes: number, locale: Locale = "id"): string {
+  return locale === "en" ? `${minutes} min` : `${minutes} mnt`;
 }
 
-export function formatServings(servings: number): string {
+export function formatServings(servings: number, locale: Locale = "id"): string {
+  if (locale === "en") {
+    return servings === 1 ? "1 Serving" : `${servings} Servings`;
+  }
   return `${servings} Porsi`;
 }
 

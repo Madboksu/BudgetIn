@@ -1,5 +1,8 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
+import { useLocale } from "@/components/preferences";
 import { cn } from "@/lib/cn";
 import { formatPriceDelta, formatRupiah } from "@/lib/format";
 import { ROUTES } from "@/lib/routes";
@@ -20,8 +23,9 @@ export function IngredientPriceCard({
   item,
   badgeText,
 }: IngredientPriceCardProps) {
+  const { locale } = useLocale();
   const pillLabel =
-    badgeText ?? formatPriceDelta(item.deltaStatus, item.deltaAmount);
+    badgeText ?? formatPriceDelta(item.deltaStatus, item.deltaAmount, locale);
 
   return (
     <Link

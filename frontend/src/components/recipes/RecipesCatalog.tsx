@@ -726,7 +726,7 @@ export function RecipesCatalog() {
                   </div>
                 ) : errorMessage ? (
                   <div className="mt-4 rounded-2xl border border-border-subtle bg-surface px-6 py-12 text-center">
-                    <p className="text-sm font-bold text-red-700">
+                    <p className="text-sm font-bold text-red-700 dark:text-red-400">
                       Gagal memuat rekomendasi resep
                     </p>
                     <p className="mt-1 text-xs text-ink-muted">{errorMessage}</p>
