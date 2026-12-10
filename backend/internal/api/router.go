@@ -88,7 +88,6 @@ func NewRouter(pool *pgxpool.Pool) http.Handler {
 		}()
 	}
 
-	ingredientHandler := NewIngredientHandler(ingredientSvc)
 	priceHandler := NewPriceHandler(regionSvc, priceSync)
 	recipeHandler := NewRecipeHandler(categorySvc, recipeBudgetSync)
 	favoriteHandler := NewFavoriteHandler(favoriteSync)
@@ -102,24 +101,6 @@ func NewRouter(pool *pgxpool.Pool) http.Handler {
 			r.Group(func(r chi.Router) {
 				r.Use(authHandler.RequireAuth)
 				r.Get("/me", authHandler.Me)
-			})
-		})
-
-		r.Route("/ingredients", func(r chi.Router) {
-			r.Get("/", ingredientHandler.List)
-			r.Get("/{id}", ingredientHandler.GetByID)
-
-			r.Group(func(r chi.Router) {
-				r.Use(authHandler.RequireAuth)
-				r.Use(RequireRole("admin", "contributor"))
-				r.Post("/", ingredientHandler.Create)
-				r.Put("/{id}", ingredientHandler.Update)
-			})
-
-			r.Group(func(r chi.Router) {
-				r.Use(authHandler.RequireAuth)
-				r.Use(RequireRole("admin"))
-				r.Delete("/{id}", ingredientHandler.Delete)
 			})
 		})
 
