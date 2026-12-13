@@ -61,7 +61,7 @@ func UnitToKg(unit, ingredientName string) float64 {
 		return 0.005
 	case "gelas":
 		return 0.2
-	case "batang", "lembar", "ruas":
+	case "batang", "lembar", "ruas", "cm":
 		return 0.01
 	case "secukupnya":
 		if strings.Contains(name, "minyak") {

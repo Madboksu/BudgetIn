@@ -28,36 +28,53 @@ var knownUnits = map[string]string{
 	"ml":          "ml",
 	"mililiter":   "ml",
 	"ekor":        "ekor",
+	"ekr":         "ekor",
 	"butir":       "butir",
+	"btr":         "butir",
 	"siung":       "siung",
 	"buah":        "buah",
 	"bh":          "buah",
 	"biji":        "buah",
+	"bj":          "buah",
 	"potong":      "potong",
 	"ptg":         "potong",
+	"pot":         "potong",
 	"papan":       "papan",
 	"kotak":       "kotak",
 	"bungkus":     "bungkus",
 	"bks":         "bungkus",
+	"pack":        "bungkus",
+	"pak":         "bungkus",
 	"sachet":      "sachet",
 	"sct":         "sachet",
 	"ikat":        "ikat",
 	"batang":      "batang",
 	"btg":         "batang",
+	"tangkai":     "batang",
 	"lembar":      "lembar",
 	"lbr":         "lembar",
+	"lmbr":        "lembar",
 	"ruas":        "ruas",
+	"cm":          "cm",
 	"sdm":         "sdm",
+	"sendok":      "sdm",
 	"sdt":         "sdt",
 	"gelas":       "gelas",
 	"cup":         "gelas",
 	"secukupnya":  "secukupnya",
+	"secukupnyaa": "secukupnya",
 	"seperlunya":  "secukupnya",
 	"sesuai":      "secukupnya",
+	"sck":         "secukupnya",
 }
 
-var parenRegex = regexp.MustCompile(`\([^)]*\)`)
-var multiSpaceRegex = regexp.MustCompile(`\s+`)
+var (
+	parenRegex         = regexp.MustCompile(`\([^)]*\)`)
+	multiSpaceRegex    = regexp.MustCompile(`\s+`)
+	numUnitSplitRegex  = regexp.MustCompile(`(\d)([a-zA-Z]+)`)
+	prepClauseRegex    = regexp.MustCompile(`(?i)[,;].*$|\.\s+.*$`)
+	trailingPrepRegex  = regexp.MustCompile(`(?i)\s+(?:yang\s+(?:sudah|telah)\s+.*|(?:di)?kocok\s+lepas|kocok|(?:di)?iris\s+(?:tipis(?:-tipis)?|halus|serong(?:\s+tipis)?|kasar|kotak|rajang)|diiris|iris|(?:di)?cincang(?:\s+(?:halus|kasar))?|(?:di)?memarkan|(?:di)?geprek|(?:di)?keprek|(?:di)?haluskan|(?:di)?parut|(?:di)?rebus|potong(?:\s+(?:dadu|kotak|bulat|kasar|tipis|kecil|\d+)|-potong|2)|belah(?:\s+(?:\d+|dua))?|cuci\s+bersih|bersihkan|ambil\s+air\s*nya|uk(?:uran)?\.?\s*(?:sedang|besar|kecil)|untuk\s+(?:menumis|menggoreng|merebus|celupan|taburan|olesan))$`)
+)
 
 // ParseIngredientsField memecah string kolom Ingredients dari Indonesian_Food_Recipes.csv
 // (dipisahkan dengan "--") menjadi daftar bahan terstruktur.
@@ -66,9 +83,15 @@ func ParseIngredientsField(rawField string) []ParsedIngredient {
 	out := make([]ParsedIngredient, 0, len(parts))
 
 	for _, part := range parts {
-		clean := strings.TrimSpace(parenRegex.ReplaceAllString(part, " "))
+		trimmedPart := strings.TrimSpace(part)
+		if trimmedPart == "" || strings.HasSuffix(trimmedPart, ":") {
+			continue
+		}
+
+		clean := strings.TrimSpace(parenRegex.ReplaceAllString(trimmedPart, " "))
+		clean = numUnitSplitRegex.ReplaceAllString(clean, "$1 $2")
 		clean = multiSpaceRegex.ReplaceAllString(clean, " ")
-		if clean == "" {
+		if clean == "" || strings.HasSuffix(clean, ":") {
 			continue
 		}
 
@@ -142,9 +165,9 @@ func parseSingleIngredientLine(line string) (float64, string, string) {
 		name = line
 	}
 
-	// Bersihkan kata "secukupnya" di akhir nama (mis. "Garam secukupnya")
+	// Bersihkan kata "secukupnya" di akhir nama (mis. "Garam secukupnya", "Garam sck")
 	lowerName := strings.ToLower(name)
-	for _, suffix := range []string{" secukupnya", " seperlunya", " sesuai selera"} {
+	for _, suffix := range []string{" secukupnyaa", " secukupnya", " seperlunya", " sesuai selera", " sck"} {
 		if strings.HasSuffix(lowerName, suffix) {
 			name = strings.TrimSpace(name[:len(name)-len(suffix)])
 			if !hasQty {
@@ -154,11 +177,30 @@ func parseSingleIngredientLine(line string) (float64, string, string) {
 		}
 	}
 
+	name = cleanIngredientName(name)
+	if name == "" {
+		return 0, "", ""
+	}
+
 	if qty <= 0 || math.IsNaN(qty) || math.IsInf(qty, 0) {
 		qty = 1
 	}
 
 	return qty, unit, name
+}
+
+func cleanIngredientName(raw string) string {
+	s := strings.TrimSpace(raw)
+	s = prepClauseRegex.ReplaceAllString(s, "")
+	for {
+		next := strings.TrimSpace(trailingPrepRegex.ReplaceAllString(s, ""))
+		if next == s {
+			break
+		}
+		s = next
+	}
+	s = strings.Trim(s, " \t\r\n\"'.,;:-")
+	return multiSpaceRegex.ReplaceAllString(s, " ")
 }
 
 func parseNumberToken(tok string) (float64, bool) {
