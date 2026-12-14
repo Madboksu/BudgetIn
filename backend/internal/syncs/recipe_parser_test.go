@@ -29,6 +29,39 @@ func TestParseIngredientsField(t *testing.T) {
 	}
 }
 
+func TestParseIngredientsField_CleanAmbiguousNamesAndUnits(t *testing.T) {
+	raw := "Bumbu Halus :--2 btr telur, kocok lepas--1 butir telur. Kocok lepas--3 lmbr daun jeruk, buang tulang--2 cm jahe, memarkan--Garam sck--100gr fillet ayam--4 siung bawang putih geprek--5 siung bawang merah, iris halus"
+	items := ParseIngredientsField(raw)
+	if len(items) != 8 {
+		t.Fatalf("expected 8 items (skipping section header), got %d: %+v", len(items), items)
+	}
+
+	want := []struct {
+		qty     float64
+		unit    string
+		rawName string
+		status  string
+	}{
+		{2, "butir", "telur", "matched"},
+		{1, "butir", "telur", "matched"},
+		{3, "lembar", "daun jeruk", "pantry_staple"},
+		{1, "ruas", "jahe", "pantry_staple"},
+		{1, "secukupnya", "Garam", "pantry_staple"},
+		{100, "g", "fillet ayam", "matched"},
+		{4, "siung", "bawang putih", "matched"},
+		{5, "siung", "bawang merah", "matched"},
+	}
+
+	for i, w := range want {
+		got := items[i]
+		if got.Quantity != w.qty || got.Unit != w.unit || got.RawName != w.rawName || got.MatchStatus != w.status {
+			t.Errorf("item[%d] = (%v, %q, %q, %q), want (%v, %q, %q, %q)",
+				i, got.Quantity, got.Unit, got.RawName, got.MatchStatus,
+				w.qty, w.unit, w.rawName, w.status)
+		}
+	}
+}
+
 func TestUnitToKg(t *testing.T) {
 	if got := UnitToKg("gram", "ayam"); math.Abs(got-0.001) > 1e-9 {
 		t.Errorf("expected 0.001, got %v", got)

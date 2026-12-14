@@ -21,7 +21,7 @@ func NormalizeUnit(rawUnit, ingredientName string) string {
 		u = "l"
 	case "ml", "mililiter", "cc":
 		u = "ml"
-	case "buah", "bh", "biji", "pcs":
+	case "buah", "bh", "biji", "bj", "pcs":
 		u = "buah"
 	case "butir", "btr":
 		u = "butir"
@@ -29,27 +29,27 @@ func NormalizeUnit(rawUnit, ingredientName string) string {
 		u = "siung"
 	case "ruas", "ruas jari", "jari", "cm":
 		u = "ruas"
-	case "batang", "btg":
+	case "batang", "btg", "tangkai":
 		u = "batang"
-	case "lembar", "lbr":
+	case "lembar", "lbr", "lmbr":
 		u = "lembar"
 	case "ikat", "ikt":
 		u = "ikat"
-	case "potong", "ptg":
+	case "potong", "ptg", "pot":
 		u = "potong"
-	case "ekor":
+	case "ekor", "ekr":
 		u = "ekor"
 	case "papan":
 		u = "papan"
-	case "bungkus", "bks", "sachet", "sct", "kotak", "pack":
+	case "bungkus", "bks", "sachet", "sct", "kotak", "pack", "pak":
 		u = "bungkus"
-	case "sdm", "sendok makan":
+	case "sdm", "sendok", "sendok makan":
 		u = "sdm"
 	case "sdt", "sendok teh":
 		u = "sdt"
 	case "gelas", "cup":
 		u = "gelas"
-	case "secukupnya", "seperlunya", "sesuai selera", "sesuai":
+	case "secukupnya", "secukupnyaa", "seperlunya", "sesuai selera", "sesuai", "sck":
 		u = "secukupnya"
 	default:
 		u = ""
