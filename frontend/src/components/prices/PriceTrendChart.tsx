@@ -1,7 +1,9 @@
 "use client";
 
 import { useId, useState } from "react";
+import { useLocale } from "@/components/preferences";
 import { formatRupiah } from "@/lib/format";
+import type { Locale } from "@/lib/i18n/config";
 import type { ApiPriceHistoryPoint } from "@/lib/schemas";
 
 interface PriceTrendChartProps {
@@ -9,17 +11,23 @@ interface PriceTrendChartProps {
   readonly history: readonly ApiPriceHistoryPoint[];
 }
 
-const shortAxisDate = new Intl.DateTimeFormat("id-ID", {
-  day: "2-digit",
-  month: "short",
-});
+const shortAxisDateFormatters: Record<Locale, Intl.DateTimeFormat> = {
+  id: new Intl.DateTimeFormat("id-ID", {
+    day: "2-digit",
+    month: "short",
+  }),
+  en: new Intl.DateTimeFormat("en-US", {
+    day: "2-digit",
+    month: "short",
+  }),
+};
 
-function formatAxisDate(dateStr: string): string {
+function formatAxisDate(dateStr: string, locale: Locale): string {
   const parsed = new Date(
     /^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? `${dateStr}T00:00:00` : dateStr,
   );
   if (Number.isNaN(parsed.getTime())) return dateStr;
-  return shortAxisDate.format(parsed);
+  return shortAxisDateFormatters[locale].format(parsed);
 }
 
 function buildSmoothPath(
@@ -51,13 +59,14 @@ export function PriceTrendChart({
   ingredientName,
   history,
 }: PriceTrendChartProps) {
+  const { locale, t } = useLocale();
   const gradientId = useId();
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
   if (history.length === 0) {
     return (
       <div className="flex h-64 items-center justify-center rounded-xl border border-dashed border-border-subtle bg-canvas px-6 text-center text-xs text-ink-muted">
-        Belum ada catatan riwayat harga pada rentang waktu ini.
+        {t("prices.chartEmpty")}
       </div>
     );
   }
@@ -66,7 +75,7 @@ export function PriceTrendChart({
   const height = 270;
   const padLeft = 78;
   const padRight = 24;
-  const padTop = 22;
+  const padTop = 24;
   const padBottom = 36;
 
   const plotWidth = width - padLeft - padRight;
@@ -75,8 +84,14 @@ export function PriceTrendChart({
   const prices = history.map((item) => item.price);
   const rawMin = Math.min(...prices);
   const rawMax = Math.max(...prices);
+  const peakIndex = prices.indexOf(rawMax);
+  const lowIndex = prices.indexOf(rawMin);
+  const showPeakLowMarkers = history.length >= 2 && rawMax > rawMin;
+
   const padding =
-    rawMax === rawMin ? Math.max(Math.round(rawMax * 0.05), 500) : Math.max(Math.round((rawMax - rawMin) * 0.18), 200);
+    rawMax === rawMin
+      ? Math.max(Math.round(rawMax * 0.05), 500)
+      : Math.max(Math.round((rawMax - rawMin) * 0.2), 200);
 
   const minVal = Math.max(0, Math.floor((rawMin - padding) / 100) * 100);
   const maxVal = Math.ceil((rawMax + padding) / 100) * 100;
@@ -106,15 +121,14 @@ export function PriceTrendChart({
       ? `${linePath} L ${plotted[plotted.length - 1].x.toFixed(1)} ${baselineY.toFixed(1)} L ${plotted[0].x.toFixed(1)} ${baselineY.toFixed(1)} Z`
       : "";
 
-  // Pilih maksimal 6 label tanggal pada sumbu X agar tetap lega
   const maxXLabels = 6;
   const xStep = Math.max(1, Math.ceil(plotted.length / maxXLabels));
   const xLabels = plotted.filter(
     (_, index) => index % xStep === 0 || index === plotted.length - 1,
   );
 
-  const activePoint =
-    hoveredIndex !== null ? plotted[hoveredIndex] : plotted[plotted.length - 1];
+  const activeIndex = hoveredIndex !== null ? hoveredIndex : plotted.length - 1;
+  const activePoint = plotted[activeIndex];
 
   return (
     <div>
@@ -123,12 +137,12 @@ export function PriceTrendChart({
           viewBox={`0 0 ${width} ${height}`}
           className="h-auto min-w-[500px] w-full select-none"
           role="img"
-          aria-label={`Grafik tren perubahan harga ${ingredientName}`}
+          aria-label={t("prices.chartAria", { name: ingredientName })}
           onMouseLeave={() => setHoveredIndex(null)}
         >
           <defs>
             <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#5B92AB" stopOpacity="0.26" />
+              <stop offset="0%" stopColor="#5B92AB" stopOpacity="0.28" />
               <stop offset="100%" stopColor="#5B92AB" stopOpacity="0.02" />
             </linearGradient>
           </defs>
@@ -141,14 +155,14 @@ export function PriceTrendChart({
                 y1={tick.y}
                 x2={width - padRight}
                 y2={tick.y}
-                stroke="#ECE9E3"
+                stroke="var(--border-subtle)"
                 strokeWidth="1"
               />
               <text
                 x={padLeft - 10}
                 y={tick.y + 4}
                 textAnchor="end"
-                fill="#78716C"
+                fill="var(--ink-muted)"
                 fontSize="11"
                 fontFamily="var(--font-sans)"
               >
@@ -184,11 +198,16 @@ export function PriceTrendChart({
             />
           ) : null}
 
-          {/* Interactive Points */}
+          {/* Interactive Points (with Peak & Low highlights) */}
           {plotted.map((pt, index) => {
-            const isHighlighted =
-              hoveredIndex === index ||
-              (hoveredIndex === null && index === plotted.length - 1);
+            const isHighlighted = activeIndex === index;
+            const isPeak = showPeakLowMarkers && index === peakIndex;
+            const isLow = showPeakLowMarkers && index === lowIndex;
+            const pointColor = isPeak
+              ? "#DC2626"
+              : isLow
+                ? "#15803D"
+                : "#4C829B";
 
             return (
               <g
@@ -197,24 +216,24 @@ export function PriceTrendChart({
                 onMouseEnter={() => setHoveredIndex(index)}
                 onFocus={() => setHoveredIndex(index)}
                 tabIndex={0}
-                aria-label={`${formatAxisDate(pt.date)}: ${formatRupiah(pt.price)}`}
+                aria-label={`${formatAxisDate(pt.date, locale)}: ${formatRupiah(pt.price)}`}
               >
                 <circle cx={pt.x} cy={pt.y} r="14" fill="transparent" />
-                {isHighlighted ? (
+                {isHighlighted || isPeak || isLow ? (
                   <>
                     <circle
                       cx={pt.x}
                       cy={pt.y}
-                      r="8"
-                      fill="#4C829B"
+                      r={isHighlighted ? "8" : "6.5"}
+                      fill={pointColor}
                       opacity="0.18"
                     />
                     <circle
                       cx={pt.x}
                       cy={pt.y}
-                      r="4.5"
-                      fill="#4C829B"
-                      stroke="#FFFFFF"
+                      r={isHighlighted ? "4.5" : "3.75"}
+                      fill={pointColor}
+                      stroke="var(--surface-card)"
                       strokeWidth="2"
                     />
                   </>
@@ -223,7 +242,7 @@ export function PriceTrendChart({
                     cx={pt.x}
                     cy={pt.y}
                     r="3"
-                    fill="#FFFFFF"
+                    fill="var(--surface-card)"
                     stroke="#4C829B"
                     strokeWidth="2"
                   />
@@ -239,36 +258,54 @@ export function PriceTrendChart({
               x={pt.x}
               y={height - 10}
               textAnchor="middle"
-              fill="#78716C"
+              fill="var(--ink-muted)"
               fontSize="11"
               fontFamily="var(--font-sans)"
             >
-              {formatAxisDate(pt.date)}
+              {formatAxisDate(pt.date, locale)}
             </text>
           ))}
         </svg>
       </div>
 
-      {/* Info titik aktif / catatan 1 tanggal */}
+      {/* Info titik aktif + legenda Peak/Low */}
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
         {activePoint ? (
-          <p>
-            Titik dipilih:{" "}
+          <p className="flex flex-wrap items-center gap-1.5">
+            <span>{t("prices.chartSelectedPoint")}</span>
             <strong className="font-semibold text-ink-primary">
-              {formatAxisDate(activePoint.date)}
-            </strong>{" "}
-            —{" "}
+              {formatAxisDate(activePoint.date, locale)}
+            </strong>
+            <span>—</span>
             <strong className="font-bold tabular-nums text-ink-primary">
               {formatRupiah(activePoint.price)}
             </strong>
+            {showPeakLowMarkers && activeIndex === peakIndex ? (
+              <span className="rounded-full bg-status-up-bg px-2 py-0.5 text-[10px] font-bold text-status-up-ink">
+                {t("prices.statsPeakBadge")}
+              </span>
+            ) : null}
+            {showPeakLowMarkers && activeIndex === lowIndex ? (
+              <span className="rounded-full bg-status-down-bg px-2 py-0.5 text-[10px] font-bold text-status-down-ink">
+                {t("prices.statsLowBadge")}
+              </span>
+            ) : null}
           </p>
         ) : null}
 
         {history.length === 1 ? (
-          <p className="text-[11px]">
-            Baru tersedia 1 tanggal observasi; kurva otomatis tergambar seiring
-            sinkronisasi harian.
-          </p>
+          <p className="text-[11px]">{t("prices.chartSinglePointNote")}</p>
+        ) : showPeakLowMarkers ? (
+          <div className="flex items-center gap-3 text-[11px]">
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2 w-2 rounded-full bg-red-600" />
+              {t("prices.statsPeakBadge")}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2 w-2 rounded-full bg-emerald-600" />
+              {t("prices.statsLowBadge")}
+            </span>
+          </div>
         ) : null}
       </div>
     </div>

@@ -39,6 +39,7 @@ export interface IngredientMarketItem {
   readonly deltaAmount: number;
   readonly imageSrc: string;
   readonly imageAlt: string;
+  readonly href?: string;
 }
 
 export interface IngredientPricesSectionData {

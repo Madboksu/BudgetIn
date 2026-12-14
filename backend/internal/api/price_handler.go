@@ -40,6 +40,7 @@ func (h *PriceHandler) ListRegions(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	w.Header().Set("Cache-Control", "public, max-age=120, stale-while-revalidate=300")
 	writeJSON(w, http.StatusOK, map[string]any{
 		"sumber":   syncs.DefaultSourceName,
 		"province": province,
@@ -66,6 +67,7 @@ func (h *PriceHandler) LatestPrices(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	w.Header().Set("Cache-Control", "public, max-age=60, stale-while-revalidate=300")
 	writeJSON(w, http.StatusOK, resp)
 }
 
@@ -102,6 +104,7 @@ func (h *PriceHandler) PriceHistory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	w.Header().Set("Cache-Control", "public, max-age=60, stale-while-revalidate=300")
 	writeJSON(w, http.StatusOK, resp)
 }
 
@@ -127,6 +130,7 @@ func (h *PriceHandler) SyncPrices(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	w.Header().Set("Cache-Control", "public, max-age=120, stale-while-revalidate=300")
 	writeJSON(w, http.StatusOK, map[string]any{
 		"message": "sinkronisasi harga pangan berhasil",
 		"summary": summary,

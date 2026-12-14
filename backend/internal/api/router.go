@@ -27,6 +27,7 @@ func NewRouter(pool *pgxpool.Pool) http.Handler {
 	r.Use(middleware.RealIP)
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
+	r.Use(middleware.Compress(5))
 	r.Use(middleware.Timeout(45 * time.Second))
 	r.Use(CORSMiddleware)
 
@@ -78,12 +79,16 @@ func NewRouter(pool *pgxpool.Pool) http.Handler {
 		recipeBudgetSync,
 	)
 
-	// Panaskan cache harga & resep di latar belakang agar request pertama langsung cepat
+	// Panaskan cache harga & resep secara paralel di latar belakang agar request pertama langsung cepat
 	if pool != nil {
 		go func() {
 			warmCtx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 			defer cancel()
 			priceSync.WarmCache(warmCtx)
+		}()
+		go func() {
+			warmCtx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+			defer cancel()
 			recipeBudgetSync.WarmCache(warmCtx)
 		}()
 	}

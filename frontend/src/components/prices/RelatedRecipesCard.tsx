@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useLocale } from "@/components/preferences";
 import { ArrowRightIcon, ClockIcon } from "@/components/ui";
 import { formatDuration, formatRupiah } from "@/lib/format";
 import { buildRecipeDetailPath, buildRecipesPath } from "@/lib/routes";
@@ -17,17 +20,19 @@ export function RelatedRecipesCard({
   recipes,
   isLoading,
 }: RelatedRecipesCardProps) {
+  const { locale, t } = useLocale();
   const allRecipesHref = buildRecipesPath({
     search: ingredientLabel.split(/\s+/)[0],
     regionId,
   });
+
   return (
     <aside className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-[0_1px_4px_rgba(28,25,23,0.04)]">
       <h2 className="text-base font-extrabold tracking-tight text-ink-primary">
-        Rekomendasi Menu dengan {ingredientLabel}
+        {t("prices.relatedTitle", { ingredient: ingredientLabel })}
       </h2>
       <p className="mt-1 text-xs text-ink-muted">
-        Inspirasi masakan hemat menggunakan bahan ini:
+        {t("prices.relatedSubtitle")}
       </p>
 
       {isLoading ? (
@@ -57,7 +62,7 @@ export function RelatedRecipesCard({
                   <span aria-hidden="true">•</span>
                   <span className="inline-flex items-center gap-1">
                     <ClockIcon className="h-3.5 w-3.5" />
-                    {formatDuration(recipe.cook_time_minutes)}
+                    {formatDuration(recipe.cook_time_minutes, locale)}
                   </span>
                 </p>
               </div>
@@ -66,7 +71,7 @@ export function RelatedRecipesCard({
                 href={buildRecipeDetailPath(recipe.id, { regionId })}
                 className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-border-subtle bg-surface px-3 text-xs font-semibold text-ink-primary transition-colors hover:border-brand-primary hover:bg-brand-soft hover:text-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
               >
-                <span>Lihat</span>
+                <span>{t("prices.relatedView")}</span>
                 <ArrowRightIcon className="h-3.5 w-3.5" />
               </Link>
             </li>
@@ -74,8 +79,7 @@ export function RelatedRecipesCard({
         </ul>
       ) : (
         <p className="mt-4 rounded-xl bg-surface-muted/70 px-4 py-4 text-xs leading-relaxed text-ink-muted">
-          Belum ada resep spesifik untuk {ingredientLabel} saat ini. Jelajahi
-          menu hemat lainnya di halaman resep.
+          {t("prices.relatedEmpty", { ingredient: ingredientLabel })}
         </p>
       )}
 
@@ -84,7 +88,7 @@ export function RelatedRecipesCard({
           href={allRecipesHref}
           className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-border-subtle bg-surface text-xs font-semibold text-ink-primary transition-colors hover:border-brand-primary hover:bg-brand-soft hover:text-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
         >
-          <span>Lihat Semua Resep {ingredientLabel}</span>
+          <span>{t("prices.relatedViewAll", { ingredient: ingredientLabel })}</span>
           <ArrowRightIcon className="h-3.5 w-3.5" />
         </Link>
       </div>

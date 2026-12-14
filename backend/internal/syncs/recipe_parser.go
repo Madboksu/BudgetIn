@@ -1,7 +1,6 @@
 package syncs
 
 import (
-	"math"
 	"regexp"
 	"strconv"
 	"strings"
@@ -16,44 +15,50 @@ type ParsedIngredient struct {
 }
 
 var knownUnits = map[string]string{
-	"kg":          "kg",
-	"kilogram":    "kg",
-	"kilo":        "kg",
-	"gr":          "gram",
-	"g":           "gram",
-	"gram":        "gram",
-	"ons":         "ons",
-	"l":           "liter",
-	"liter":       "liter",
-	"ml":          "ml",
-	"mililiter":   "ml",
-	"ekor":        "ekor",
-	"butir":       "butir",
-	"siung":       "siung",
-	"buah":        "buah",
-	"bh":          "buah",
-	"biji":        "buah",
-	"potong":      "potong",
-	"ptg":         "potong",
-	"papan":       "papan",
-	"kotak":       "kotak",
-	"bungkus":     "bungkus",
-	"bks":         "bungkus",
-	"sachet":      "sachet",
-	"sct":         "sachet",
-	"ikat":        "ikat",
-	"batang":      "batang",
-	"btg":         "batang",
-	"lembar":      "lembar",
-	"lbr":         "lembar",
-	"ruas":        "ruas",
-	"sdm":         "sdm",
-	"sdt":         "sdt",
-	"gelas":       "gelas",
-	"cup":         "gelas",
-	"secukupnya":  "secukupnya",
-	"seperlunya":  "secukupnya",
-	"sesuai":      "secukupnya",
+	"kg":         "kg",
+	"kilogram":   "kg",
+	"kilo":       "kg",
+	"gr":         "g",
+	"g":          "g",
+	"gram":       "g",
+	"ons":        "ons",
+	"l":          "l",
+	"lt":         "l",
+	"ltr":        "l",
+	"liter":      "l",
+	"ml":         "ml",
+	"mililiter":  "ml",
+	"cc":         "ml",
+	"ekor":       "ekor",
+	"butir":      "butir",
+	"btr":        "butir",
+	"siung":      "siung",
+	"buah":       "buah",
+	"bh":         "buah",
+	"biji":       "buah",
+	"potong":     "potong",
+	"ptg":        "potong",
+	"papan":      "papan",
+	"kotak":      "bungkus",
+	"bungkus":    "bungkus",
+	"bks":        "bungkus",
+	"sachet":     "bungkus",
+	"sct":        "bungkus",
+	"ikat":       "ikat",
+	"batang":     "batang",
+	"btg":        "batang",
+	"lembar":     "lembar",
+	"lbr":        "lembar",
+	"ruas":       "ruas",
+	"jari":       "ruas",
+	"cm":         "cm",
+	"sdm":        "sdm",
+	"sdt":        "sdt",
+	"gelas":      "gelas",
+	"cup":        "gelas",
+	"secukupnya": "secukupnya",
+	"seperlunya": "secukupnya",
+	"sesuai":     "secukupnya",
 }
 
 var parenRegex = regexp.MustCompile(`\([^)]*\)`)
@@ -131,6 +136,13 @@ func parseSingleIngredientLine(line string) (float64, string, string) {
 		if norm, ok := knownUnits[lowerTok]; ok {
 			unit = norm
 			idx++
+			// Tangani frasa dua kata seperti "ruas jari"
+			if norm == "ruas" && idx < len(tokens) {
+				nextTok := strings.ToLower(strings.Trim(tokens[idx], ".,"))
+				if nextTok == "jari" {
+					idx++
+				}
+			}
 		}
 	}
 
@@ -154,10 +166,7 @@ func parseSingleIngredientLine(line string) (float64, string, string) {
 		}
 	}
 
-	if qty <= 0 || math.IsNaN(qty) || math.IsInf(qty, 0) {
-		qty = 1
-	}
-
+	qty, unit = NormalizeQuantityAndUnit(qty, unit, name)
 	return qty, unit, name
 }
 

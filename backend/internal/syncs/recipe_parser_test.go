@@ -39,6 +39,43 @@ func TestUnitToKg(t *testing.T) {
 	if got := UnitToKg("siung", "bawang putih"); math.Abs(got-0.005) > 1e-9 {
 		t.Errorf("expected 0.005, got %v", got)
 	}
+	if got := UnitToKg("ruas", "laos"); math.Abs(got-0.015) > 1e-9 {
+		t.Errorf("expected 0.015, got %v", got)
+	}
+}
+
+func TestNormalizeQuantityAndUnit_StandardizedRules(t *testing.T) {
+	// Laos / lengkuas / jahe / kunyit wajib 'ruas' (tidak campur gram/cm/ruas jari)
+	raw := "1 ruas jari laos--30 gram lengkuas--4 cm jahe--2 lembar daun salam--1 batang serai--500 gram daging ayam--1.5 liter air--secukupnya garam"
+	items := ParseIngredientsField(raw)
+	if len(items) != 8 {
+		t.Fatalf("expected 8 items, got %d: %+v", len(items), items)
+	}
+
+	if items[0].Quantity != 1 || items[0].Unit != "ruas" || items[0].RawName != "laos" {
+		t.Errorf("expected 1 ruas laos, got %+v", items[0])
+	}
+	if items[1].Quantity != 2 || items[1].Unit != "ruas" {
+		t.Errorf("expected 30g lengkuas -> 2 ruas, got %+v", items[1])
+	}
+	if items[2].Quantity != 2 || items[2].Unit != "ruas" {
+		t.Errorf("expected 4cm jahe -> 2 ruas, got %+v", items[2])
+	}
+	if items[3].Unit != "lembar" {
+		t.Errorf("expected lembar for daun salam, got %+v", items[3])
+	}
+	if items[4].Unit != "batang" {
+		t.Errorf("expected batang for serai, got %+v", items[4])
+	}
+	if items[5].Quantity != 500 || items[5].Unit != "g" {
+		t.Errorf("expected 500 g daging ayam, got %+v", items[5])
+	}
+	if items[6].Quantity != 1.5 || items[6].Unit != "l" {
+		t.Errorf("expected 1.5 l air, got %+v", items[6])
+	}
+	if items[7].Unit != "secukupnya" {
+		t.Errorf("expected secukupnya for garam, got %+v", items[7])
+	}
 }
 
 func TestClassifyIngredient_ExcludesFalsePositives(t *testing.T) {

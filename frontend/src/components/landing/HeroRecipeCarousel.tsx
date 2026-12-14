@@ -18,14 +18,44 @@ import type { FeaturedRecipe } from "@/types/landing";
 
 interface HeroRecipeCarouselProps {
   readonly recipes: readonly FeaturedRecipe[];
+  readonly isLoading?: boolean;
 }
 
-export function HeroRecipeCarousel({ recipes }: HeroRecipeCarouselProps) {
+export function HeroRecipeCarousel({
+  recipes,
+  isLoading = false,
+}: HeroRecipeCarouselProps) {
   const { locale, t } = useLocale();
   const [activeIndex, setActiveIndex] = useState(0);
-  const activeRecipe = recipes[activeIndex] ?? recipes[0];
 
-  if (!activeRecipe) return null;
+  if (isLoading) {
+    return (
+      <div
+        aria-busy="true"
+        className="rounded-2xl border border-border-subtle bg-surface p-3 shadow-[0_10px_28px_rgba(28,25,23,0.07)] sm:p-3.5"
+      >
+        <div className="aspect-[16/10] w-full animate-pulse rounded-xl bg-surface-muted" />
+        <div className="mt-3 flex items-center justify-between px-1">
+          <div className="h-7 w-7 animate-pulse rounded-md bg-surface-muted" />
+          <div className="h-2 w-16 animate-pulse rounded-full bg-surface-muted" />
+          <div className="h-7 w-7 animate-pulse rounded-md bg-surface-muted" />
+        </div>
+      </div>
+    );
+  }
+
+  const safeIndex = activeIndex < recipes.length ? activeIndex : 0;
+  const activeRecipe = recipes[safeIndex];
+
+  if (!activeRecipe) {
+    return (
+      <div className="flex aspect-[16/10] flex-col items-center justify-center rounded-2xl border border-dashed border-border-subtle bg-surface p-6 text-center">
+        <p className="text-sm font-semibold text-ink-primary">
+          {t("landing.inspirationEmpty")}
+        </p>
+      </div>
+    );
+  }
 
   function goToPrevious() {
     setActiveIndex((prev) => (prev === 0 ? recipes.length - 1 : prev - 1));

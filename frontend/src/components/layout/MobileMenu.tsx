@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAuth } from "@/components/auth";
 import { LocaleToggle, ThemeToggle, useLocale } from "@/components/preferences";
@@ -13,6 +14,7 @@ interface MobileMenuProps {
 }
 
 export function MobileMenu({ navLinks }: MobileMenuProps) {
+  const router = useRouter();
   const { user, logout } = useAuth();
   const { t } = useLocale();
   const [isOpen, setIsOpen] = useState(false);
@@ -22,6 +24,8 @@ export function MobileMenu({ navLinks }: MobileMenuProps) {
   async function handleLogout() {
     await logout();
     closeMenu();
+    router.push(ROUTES.login);
+    router.refresh();
   }
 
   return (

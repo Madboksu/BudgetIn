@@ -1,141 +1,39 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { useLocale } from "@/components/preferences";
-import { ArrowRightIcon, Container, MapPinIcon } from "@/components/ui";
-import { fetchLatestPrices, isLiveScrapedPrice } from "@/lib/api/prices";
-import {
-  formatPriceUnit,
-  formatShortDate,
-  resolveIngredientImage,
-} from "@/lib/format";
-import type { LatestPriceItem } from "@/lib/schemas";
-import { loadPreferredRegion } from "@/lib/storage";
-import type {
-  IngredientMarketItem,
-  IngredientPricesSectionData,
-} from "@/types/landing";
+import { ArrowRightIcon, Button, Container, MapPinIcon } from "@/components/ui";
+import { formatShortDate } from "@/lib/format";
+import { ROUTES } from "@/lib/routes";
+import type { IngredientMarketItem } from "@/types/landing";
 import { IngredientPriceCard } from "./IngredientPriceCard";
 
 interface IngredientPricesSectionProps {
-  readonly data: IngredientPricesSectionData;
-}
-
-const STAPLE_KEYWORDS = [
-  "beras",
-  "telur",
-  "daging ayam",
-  "cabai rawit",
-  "minyak goreng",
-];
-
-function selectFeaturedStaples(
-  items: readonly LatestPriceItem[],
-): LatestPriceItem[] {
-  const picked: LatestPriceItem[] = [];
-  const usedIds = new Set<string>();
-
-  for (const keyword of STAPLE_KEYWORDS) {
-    const match = items.find(
-      (item) =>
-        !usedIds.has(item.ingredient_id) &&
-        item.ingredient_name.toLowerCase().includes(keyword),
-    );
-    if (match) {
-      picked.push(match);
-      usedIds.add(match.ingredient_id);
-    }
-  }
-
-  for (const item of items) {
-    if (picked.length >= 5) break;
-    if (!usedIds.has(item.ingredient_id)) {
-      picked.push(item);
-      usedIds.add(item.ingredient_id);
-    }
-  }
-
-  return picked.slice(0, 5);
-}
-
-function mapLiveItemToCard(item: LatestPriceItem): IngredientMarketItem {
-  return {
-    id: `${item.ingredient_id}-${item.region_id}`,
-    name: item.ingredient_name,
-    unitLabel: formatPriceUnit(item.price_quantity, item.price_unit),
-    price: item.price,
-    deltaStatus: "stable",
-    deltaAmount: 0,
-    imageSrc: resolveIngredientImage(item.ingredient_name),
-    imageAlt: `Ilustrasi ${item.ingredient_name}`,
-  };
-}
-
-interface LivePricesState {
   readonly regionName: string;
   readonly observedDateRaw: string | null;
   readonly items: readonly IngredientMarketItem[];
-  readonly isLive: boolean;
+  readonly isLoading?: boolean;
+  readonly errorMessage?: string | null;
+  readonly onRetry?: () => void;
 }
 
+const SKELETON_CARDS = [1, 2, 3, 4, 5];
+
 export function IngredientPricesSection({
-  data,
+  regionName,
+  observedDateRaw,
+  items,
+  isLoading = false,
+  errorMessage = null,
+  onRetry,
 }: IngredientPricesSectionProps) {
   const { locale, t } = useLocale();
-  const [liveState, setLiveState] = useState<LivePricesState | null>(null);
 
-  useEffect(() => {
-    let isCancelled = false;
-    const preferred = loadPreferredRegion() ?? "Surabaya";
-
-    fetchLatestPrices({ region: preferred })
-      .then((res) => {
-        if (isCancelled) return;
-        if (res.data.length === 0) {
-          return fetchLatestPrices({ region: "Surabaya" });
-        }
-        return res;
-      })
-      .then((res) => {
-        if (isCancelled || !res) return;
-
-        const liveOnly = res.data.filter(isLiveScrapedPrice);
-        if (liveOnly.length === 0) return;
-
-        const firstRegionName = liveOnly[0].region_name;
-        const singleRegionItems = liveOnly.filter(
-          (item) => item.region_name === firstRegionName,
-        );
-        const featured = selectFeaturedStaples(
-          singleRegionItems.length > 0 ? singleRegionItems : liveOnly,
-        );
-
-        setLiveState({
-          regionName: firstRegionName,
-          observedDateRaw: featured[0]?.observed_date ?? null,
-          items: featured.map(mapLiveItemToCard),
-          isLive: true,
-        });
-      })
-      .catch(() => {
-        // Fallback halus ke data preview jika backend belum dinyalakan
-      });
-
-    return () => {
-      isCancelled = true;
-    };
-  }, []);
-
-  const displayRegion = liveState?.regionName ?? data.regionName;
-  const displaySubtitle = liveState
+  const displaySubtitle = observedDateRaw
     ? t("landing.pricesSubtitleLive", {
-        date: liveState.observedDateRaw
-          ? formatShortDate(liveState.observedDateRaw, locale)
-          : t("common.today"),
+        date: formatShortDate(observedDateRaw, locale),
       })
     : t("landing.pricesSubtitleFallback");
-  const displayItems = liveState?.items ?? data.items;
 
   return (
     <section
@@ -152,14 +50,15 @@ export function IngredientPricesSection({
             >
               <MapPinIcon className="h-5 w-5 text-ink-primary" />
               <span>
-                {t("landing.pricesTitle")} ({displayRegion})
+                {t("landing.pricesTitle")}
+                {regionName ? ` (${regionName})` : ""}
               </span>
             </h2>
             <p className="mt-0.5 text-xs text-ink-muted">{displaySubtitle}</p>
           </div>
 
           <Link
-            href={data.viewAllAction.href}
+            href={ROUTES.prices}
             className="group inline-flex items-center gap-1 text-xs font-semibold text-brand-primary transition-colors hover:text-brand-primary-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-primary sm:text-sm"
           >
             <span>{t("landing.pricesViewAll")}</span>
@@ -167,15 +66,54 @@ export function IngredientPricesSection({
           </Link>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">
-          {displayItems.map((item) => (
-            <IngredientPriceCard
-              key={item.id}
-              item={item}
-              badgeText={liveState?.isLive ? t("common.liveBadge") : undefined}
-            />
-          ))}
-        </div>
+        {isLoading ? (
+          <div className="mt-4 grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">
+            {SKELETON_CARDS.map((card) => (
+              <div
+                key={card}
+                className="overflow-hidden rounded-xl border border-border-subtle bg-surface"
+              >
+                <div className="aspect-[4/3] w-full animate-pulse bg-surface-muted" />
+                <div className="space-y-2 p-3">
+                  <div className="h-4 w-3/4 animate-pulse rounded bg-surface-muted" />
+                  <div className="h-4 w-1/2 animate-pulse rounded bg-surface-muted" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : errorMessage ? (
+          <div className="mt-4 flex flex-col items-center justify-center rounded-xl border border-border-subtle bg-surface px-4 py-8 text-center">
+            <p className="text-sm font-semibold text-ink-primary">
+              {t("prices.tableError")}
+            </p>
+            <p className="mt-1 text-xs text-ink-muted">{errorMessage}</p>
+            {onRetry ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={onRetry}
+                className="mt-3 border-border-subtle"
+              >
+                {t("common.retry")}
+              </Button>
+            ) : null}
+          </div>
+        ) : items.length === 0 ? (
+          <p className="mt-4 rounded-xl border border-border-subtle bg-surface px-4 py-8 text-center text-sm text-ink-muted">
+            {t("prices.tableEmpty")}
+          </p>
+        ) : (
+          <div className="mt-4 grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">
+            {items.map((item) => (
+              <IngredientPriceCard
+                key={item.id}
+                item={item}
+                badgeText={t("common.liveBadge")}
+              />
+            ))}
+          </div>
+        )}
       </Container>
     </section>
   );

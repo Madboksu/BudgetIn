@@ -76,6 +76,9 @@ export function IngredientPricesTable({
         <p className="text-sm font-semibold text-ink-primary">
           {t("prices.tableEmpty")}
         </p>
+        <p className="mt-1 text-xs text-ink-muted">
+          {t("prices.tableEmptyHint")}
+        </p>
         <Button
           type="button"
           variant="outline"
@@ -83,7 +86,7 @@ export function IngredientPricesTable({
           onClick={onResetFilters}
           className="mt-4 border-border-subtle"
         >
-          {t("recipes.resetPlanner")}
+          {t("common.resetFilter")}
         </Button>
       </div>
     );
@@ -103,7 +106,7 @@ export function IngredientPricesTable({
                 {t("prices.tableColCategory")}
               </th>
               <th scope="col" className="px-4 py-3.5">
-                Satuan
+                {t("prices.tableColUnit")}
               </th>
               <th scope="col" className="px-4 py-3.5 text-right">
                 {t("prices.tableColPrice")}
@@ -163,7 +166,7 @@ export function IngredientPricesTable({
                       href={detailHref}
                       className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-3 text-xs font-semibold text-ink-primary transition-colors hover:border-brand-primary hover:bg-brand-soft hover:text-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
                     >
-                      <span>Lihat Riwayat</span>
+                      <span>{t("prices.tableViewHistory")}</span>
                       <TrendUpIcon className="h-3.5 w-3.5" />
                     </Link>
                   </td>

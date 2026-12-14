@@ -6,9 +6,14 @@ import { HeroRecipeCarousel } from "./HeroRecipeCarousel";
 interface HeroSectionProps {
   readonly content: HeroContentData;
   readonly featuredRecipes: readonly FeaturedRecipe[];
+  readonly isLoading?: boolean;
 }
 
-export function HeroSection({ content, featuredRecipes }: HeroSectionProps) {
+export function HeroSection({
+  content,
+  featuredRecipes,
+  isLoading = false,
+}: HeroSectionProps) {
   return (
     <section
       aria-labelledby="hero-heading"
@@ -21,7 +26,10 @@ export function HeroSection({ content, featuredRecipes }: HeroSectionProps) {
           </div>
 
           <div className="lg:col-span-7">
-            <HeroRecipeCarousel recipes={featuredRecipes} />
+            <HeroRecipeCarousel
+              recipes={featuredRecipes}
+              isLoading={isLoading}
+            />
           </div>
         </div>
       </Container>

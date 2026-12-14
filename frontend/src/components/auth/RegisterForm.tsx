@@ -103,7 +103,7 @@ export function RegisterForm() {
       if (error instanceof ApiError) {
         setApiError(error.message);
       } else {
-        setApiError("Terjadi kesalahan saat mendaftar. Silakan coba lagi.");
+        setApiError(t("auth.registerFallbackError"));
       }
     } finally {
       setIsSubmitting(false);

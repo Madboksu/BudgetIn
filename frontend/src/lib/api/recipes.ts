@@ -1,4 +1,5 @@
 import { ApiError } from "@/lib/api/auth";
+import { cachedFetch, invalidateCacheByPrefix } from "@/lib/api/cache";
 import {
   favoriteRecipeItemSchema,
   favoritesListResponseSchema,
@@ -21,6 +22,7 @@ export interface FetchRecommendedRecipesParams {
   readonly servings?: number;
   readonly sort?: RecipeSortId;
   readonly limit?: number;
+  readonly bypassCache?: boolean;
 }
 
 export async function fetchRecommendedRecipes(
@@ -39,69 +41,86 @@ export async function fetchRecommendedRecipes(
   if (params.limit) qs.set("limit", String(params.limit));
 
   const query = qs.toString();
-  let response: Response;
-  try {
-    response = await fetch(
-      `/api/v1/recipes/recommend${query ? `?${query}` : ""}`,
-      {
-        credentials: "include",
-        cache: "no-store",
-      },
-    );
-  } catch {
-    throw new ApiError(
-      "Tidak dapat terhubung ke server backend. Pastikan API Go berjalan di port 8080.",
-      0,
-    );
-  }
+  const cacheKey = `recipes:recommend:${query}`;
+  const run = async () => {
+    let response: Response;
+    try {
+      response = await fetch(
+        `/api/v1/recipes/recommend${query ? `?${query}` : ""}`,
+        {
+          credentials: "include",
+        },
+      );
+    } catch {
+      throw new ApiError(
+        "Tidak dapat terhubung ke server backend. Pastikan API Go berjalan di port 8080.",
+        0,
+      );
+    }
 
-  if (!response.ok) {
-    throw new ApiError("Gagal memuat rekomendasi resep.", response.status);
-  }
+    if (!response.ok) {
+      throw new ApiError("Gagal memuat rekomendasi resep.", response.status);
+    }
 
-  const raw: unknown = await response.json();
-  const parsed = recommendRecipesResponseSchema.safeParse(raw);
-  if (!parsed.success) {
-    throw new ApiError("Format data rekomendasi resep tidak valid.", 500);
-  }
+    const raw: unknown = await response.json();
+    const parsed = recommendRecipesResponseSchema.safeParse(raw);
+    if (!parsed.success) {
+      throw new ApiError("Format data rekomendasi resep tidak valid.", 500);
+    }
 
-  return parsed.data;
+    return parsed.data;
+  };
+
+  if (params.bypassCache) {
+    invalidateCacheByPrefix("recipes:recommend:");
+    return run();
+  }
+  return cachedFetch(cacheKey, run, 3 * 60 * 1000);
 }
 
 export async function fetchRecipeDetail(params: {
   readonly recipeId: string;
   readonly servings?: number;
   readonly regionId?: string;
+  readonly bypassCache?: boolean;
 }): Promise<RecipeDetailResponse> {
   const qs = new URLSearchParams();
   if (params.servings) qs.set("servings", String(params.servings));
   if (params.regionId) qs.set("region_id", params.regionId);
 
   const query = qs.toString();
-  let response: Response;
-  try {
-    response = await fetch(
-      `/api/v1/recipes/${encodeURIComponent(params.recipeId)}${query ? `?${query}` : ""}`,
-      {
-        credentials: "include",
-        cache: "no-store",
-      },
-    );
-  } catch {
-    throw new ApiError("Tidak dapat terhubung ke server detail resep.", 0);
-  }
+  const cacheKey = `recipes:detail:${params.recipeId}:${query}`;
+  const run = async () => {
+    let response: Response;
+    try {
+      response = await fetch(
+        `/api/v1/recipes/${encodeURIComponent(params.recipeId)}${query ? `?${query}` : ""}`,
+        {
+          credentials: "include",
+        },
+      );
+    } catch {
+      throw new ApiError("Tidak dapat terhubung ke server detail resep.", 0);
+    }
 
-  if (!response.ok) {
-    throw new ApiError("Gagal memuat detail resep.", response.status);
-  }
+    if (!response.ok) {
+      throw new ApiError("Gagal memuat detail resep.", response.status);
+    }
 
-  const raw: unknown = await response.json();
-  const parsed = recipeDetailResponseSchema.safeParse(raw);
-  if (!parsed.success) {
-    throw new ApiError("Format detail resep dari server tidak valid.", 500);
-  }
+    const raw: unknown = await response.json();
+    const parsed = recipeDetailResponseSchema.safeParse(raw);
+    if (!parsed.success) {
+      throw new ApiError("Format detail resep dari server tidak valid.", 500);
+    }
 
-  return parsed.data;
+    return parsed.data;
+  };
+
+  if (params.bypassCache) {
+    invalidateCacheByPrefix(`recipes:detail:${params.recipeId}:`);
+    return run();
+  }
+  return cachedFetch(cacheKey, run, 3 * 60 * 1000);
 }
 
 export async function fetchSavedRecipes(params?: {

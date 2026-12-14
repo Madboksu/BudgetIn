@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
+import { useLocale } from "@/components/preferences";
 import { Button, CloseIcon } from "@/components/ui";
-import { BUDGETIN_TERMS } from "@/data/legal.mock";
+import { getTermsDocument } from "@/data/legal.mock";
 import { ROUTES } from "@/lib/routes";
 import { TermsContent } from "./TermsContent";
 
@@ -14,6 +15,9 @@ interface TermsModalProps {
 }
 
 export function TermsModal({ isOpen, onClose, onAccept }: TermsModalProps) {
+  const { locale, t } = useLocale();
+  const termsDoc = getTermsDocument(locale);
+
   useEffect(() => {
     if (!isOpen) return;
 
@@ -55,17 +59,17 @@ export function TermsModal({ isOpen, onClose, onAccept }: TermsModalProps) {
               id="terms-modal-title"
               className="text-base font-extrabold tracking-tight text-ink-primary sm:text-lg"
             >
-              {BUDGETIN_TERMS.title}
+              {termsDoc.title}
             </h2>
             <p className="mt-0.5 text-xs text-ink-muted">
-              {BUDGETIN_TERMS.lastUpdated}
+              {termsDoc.lastUpdated}
             </p>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup Syarat & Ketentuan"
+            aria-label={t("legal.closeModal")}
             className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
           >
             <CloseIcon className="h-4 w-4" />
@@ -73,7 +77,7 @@ export function TermsModal({ isOpen, onClose, onAccept }: TermsModalProps) {
         </header>
 
         <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-6">
-          <TermsContent document={BUDGETIN_TERMS} headingAs="h3" />
+          <TermsContent document={termsDoc} headingAs="h3" />
         </div>
 
         <footer className="flex flex-col gap-3 border-t border-border-subtle bg-surface-muted/60 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
@@ -83,12 +87,12 @@ export function TermsModal({ isOpen, onClose, onAccept }: TermsModalProps) {
             rel="noopener noreferrer"
             className="text-xs font-medium text-ink-muted underline-offset-4 transition-colors hover:text-brand-primary hover:underline"
           >
-            Buka halaman penuh
+            {t("legal.openFullPage")}
           </Link>
 
           <div className="flex items-center justify-end gap-2.5">
             <Button type="button" variant="outline" size="sm" onClick={onClose}>
-              Tutup
+              {t("common.close")}
             </Button>
             <Button
               type="button"
@@ -99,7 +103,7 @@ export function TermsModal({ isOpen, onClose, onAccept }: TermsModalProps) {
                 onClose();
               }}
             >
-              Saya Setuju
+              {t("legal.agreeButton")}
             </Button>
           </div>
         </footer>

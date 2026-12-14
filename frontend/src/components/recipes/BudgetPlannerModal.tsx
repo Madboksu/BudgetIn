@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { useLocale } from "@/components/preferences";
 import {
   ArrowRightIcon,
   Button,
@@ -10,6 +11,7 @@ import {
 } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { formatRupiah } from "@/lib/format";
+import type { TranslationKey } from "@/lib/i18n";
 import {
   budgetPlannerSchema,
   extractFieldErrors,
@@ -47,6 +49,19 @@ function parseNumericInput(raw: string): number {
   return Number.parseInt(digits, 10);
 }
 
+const PREF_LABEL_KEYS: Record<string, TranslationKey> = {
+  "tanpa-daging": "recipes.prefTanpaDaging",
+  "tanpa-pedas": "recipes.prefTanpaPedas",
+  "cepat-dimasak": "recipes.prefCepatDimasak",
+  "ramah-anak": "recipes.prefRamahAnak",
+};
+
+const SERVINGS_LABEL_KEYS: Record<string, TranslationKey> = {
+  "1-2": "recipes.servings12",
+  "3-4": "recipes.servings34",
+  "5+": "recipes.servings5Plus",
+};
+
 export function BudgetPlannerModal({
   isOpen,
   initialPlan,
@@ -57,6 +72,7 @@ export function BudgetPlannerModal({
   onClose,
   onApply,
 }: BudgetPlannerModalProps) {
+  const { t } = useLocale();
   const [budgetText, setBudgetText] = useState(
     formatNumericInput(initialPlan.budget),
   );
@@ -143,18 +159,17 @@ export function BudgetPlannerModal({
               id="budget-planner-modal-title"
               className="text-xl font-extrabold tracking-tight text-ink-primary"
             >
-              Atur Budget Masakmu
+              {t("recipes.plannerTitle")}
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-              Temukan rekomendasi resep 1x masak yang sesuai dengan budget
-              belanjamu.
+              {t("recipes.plannerSubtitle")}
             </p>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup dialog atur budget"
+            aria-label={t("recipes.plannerCloseAria")}
             className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-border-subtle/70 text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
           >
             <CloseIcon className="h-4 w-4" />
@@ -172,7 +187,7 @@ export function BudgetPlannerModal({
               htmlFor="planner-budget-input"
               className="block text-xs font-bold text-ink-primary"
             >
-              Budget per Masak (Rp)
+              {t("recipes.plannerBudgetLabel")}
             </label>
 
             <div className="relative mt-1.5">
@@ -240,14 +255,17 @@ export function BudgetPlannerModal({
 
           {/* Jumlah Porsi */}
           <div>
-            <p className="text-xs font-bold text-ink-primary">Jumlah Porsi</p>
+            <p className="text-xs font-bold text-ink-primary">
+              {t("recipes.plannerServingsLabel")}
+            </p>
             <div
               role="radiogroup"
-              aria-label="Jumlah porsi masakan"
+              aria-label={t("recipes.plannerServingsAria")}
               className="mt-1.5 grid grid-cols-3 gap-1 rounded-xl bg-surface-muted p-1"
             >
               {SERVINGS_PRESETS.map((preset) => {
                 const isSelected = servings === preset.value;
+                const labelKey = SERVINGS_LABEL_KEYS[preset.id];
                 return (
                   <button
                     key={preset.id}
@@ -262,7 +280,7 @@ export function BudgetPlannerModal({
                         : "text-ink-secondary hover:text-ink-primary",
                     )}
                   >
-                    {preset.label}
+                    {labelKey ? t(labelKey) : preset.label}
                   </button>
                 );
               })}
@@ -275,7 +293,7 @@ export function BudgetPlannerModal({
               htmlFor="planner-region-select"
               className="block text-xs font-bold text-ink-primary"
             >
-              Wilayah Belanja (Jawa Timur)
+              {t("recipes.plannerRegionLabel")}
             </label>
             <div className="relative mt-1.5">
               <MapPinIcon className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
@@ -292,14 +310,16 @@ export function BudgetPlannerModal({
                 className="h-11 w-full cursor-pointer appearance-none rounded-xl border border-border-subtle bg-surface pl-10 pr-10 text-sm font-medium text-ink-primary transition-colors hover:border-brand-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isLoadingRegions ? (
-                  <option value="">Memuat wilayah PIHPS Jawa Timur...</option>
+                  <option value="">{t("recipes.plannerRegionLoading")}</option>
                 ) : regions.length === 0 ? (
-                  <option value="">Wilayah Jawa Timur tidak tersedia</option>
+                  <option value="">
+                    {t("recipes.plannerRegionUnavailable")}
+                  </option>
                 ) : (
                   regions.map((region) => (
                     <option key={region.id} value={region.id}>
                       {region.region_level === "provinsi"
-                        ? `${region.name} (Rata-rata Provinsi)`
+                        ? `${region.name} (${t("prices.provinceAvgSuffix")})`
                         : region.name}
                     </option>
                   ))
@@ -309,14 +329,14 @@ export function BudgetPlannerModal({
             </div>
 
             {regionsError ? (
-              <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-red-600">
+              <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-red-600 dark:text-red-400">
                 <span role="alert">{regionsError}</span>
                 <button
                   type="button"
                   onClick={onRetryRegions}
                   className="shrink-0 cursor-pointer font-semibold text-brand-primary hover:underline"
                 >
-                  Coba Lagi
+                  {t("common.retry")}
                 </button>
               </div>
             ) : errors.regionId ? (
@@ -325,8 +345,7 @@ export function BudgetPlannerModal({
               </p>
             ) : (
               <p className="mt-1.5 text-[11px] text-ink-muted">
-                Data wilayah &amp; harga diambil langsung dari PIHPS Bank
-                Indonesia khusus Jawa Timur.
+                {t("recipes.plannerRegionHint")}
               </p>
             )}
           </div>
@@ -334,15 +353,16 @@ export function BudgetPlannerModal({
           {/* Preferensi (opsional) */}
           <div>
             <p className="text-xs font-bold text-ink-primary">
-              Preferensi (opsional)
+              {t("recipes.plannerPrefsLabel")}
             </p>
             <p className="mt-0.5 text-[11px] text-ink-muted">
-              Bisa pilih lebih dari satu
+              {t("recipes.plannerPrefsHint")}
             </p>
             <div className="mt-2.5 flex flex-wrap gap-2">
               {PLANNER_PREFERENCES.map((pref) => {
                 const prefId = pref.id as PlannerPreferenceId;
                 const isSelected = preferences.includes(prefId);
+                const prefKey = PREF_LABEL_KEYS[pref.id];
                 return (
                   <button
                     key={pref.id}
@@ -356,7 +376,7 @@ export function BudgetPlannerModal({
                         : "border-border-subtle bg-surface text-ink-secondary hover:border-brand-border hover:text-ink-primary",
                     )}
                   >
-                    {pref.label}
+                    {prefKey ? t(prefKey) : pref.label}
                   </button>
                 );
               })}
@@ -369,7 +389,7 @@ export function BudgetPlannerModal({
             size="lg"
             className="w-full rounded-xl"
           >
-            <span>Buat Rencana Menu</span>
+            <span>{t("recipes.plannerSubmit")}</span>
             <ArrowRightIcon />
           </Button>
         </form>

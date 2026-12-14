@@ -9,6 +9,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { useAuth } from "@/components/auth";
+import { useLocale } from "@/components/preferences";
 import { PricesPagination } from "@/components/prices";
 import {
   ArrowRightIcon,
@@ -31,6 +32,7 @@ import {
 } from "@/lib/api/recipes";
 import { cn } from "@/lib/cn";
 import { formatRupiah } from "@/lib/format";
+import type { TranslationKey } from "@/lib/i18n";
 import {
   formatServingsRangeLabel,
   matchesRecipeFilters,
@@ -124,10 +126,38 @@ const EMPTY_FETCH_STATE: RecipeFetchState = {
   errorMessage: null,
 };
 
+const CHIP_LABEL_KEYS: Record<string, TranslationKey> = {
+  kuah: "recipes.optKuah",
+  tumis: "recipes.optTumis",
+  goreng: "recipes.optGoreng",
+  "kukus-rebus": "recipes.optKukusRebus",
+  pedas: "recipes.optPedas",
+  gurih: "recipes.optGurih",
+  asin: "recipes.optAsin",
+  manis: "recipes.optManis",
+  ayam: "recipes.optAyam",
+  daging: "recipes.optDaging",
+  telur: "recipes.optTelur",
+  "tahu-tempe": "recipes.optTahuTempe",
+  "ikan-udang": "recipes.optIkanUdang",
+  "tanpa-daging": "recipes.prefTanpaDaging",
+  "tanpa-pedas": "recipes.prefTanpaPedas",
+  "cepat-dimasak": "recipes.prefCepatDimasak",
+  "ramah-anak": "recipes.prefRamahAnak",
+};
+
+const SORT_LABEL_KEYS: Record<RecipeSortId, TranslationKey> = {
+  cheapest: "recipes.sortCheapest",
+  most_expensive: "recipes.sortMostExpensive",
+  fastest: "recipes.sortFastest",
+  name: "recipes.sortName",
+};
+
 export function RecipesCatalog() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user } = useAuth();
+  const { locale, t } = useLocale();
 
   const initialSearch = searchParams.get("search") ?? "";
   const queryRegionId = searchParams.get("region_id") ?? "";
@@ -224,10 +254,10 @@ export function RecipesCatalog() {
   }, [savedPlan, regions, defaultRegionId]);
 
   const recipeRequestKey = savedPlan
-    ? `${savedPlan.budget}|${savedPlan.servings}|${activeRegionId}|${selectedSort}|${reloadNonce}`
+    ? `${savedPlan.budget}|${savedPlan.servings}|${activeRegionId}|${reloadNonce}`
     : "";
 
-  // 2. Load rekomendasi resep live HANYA setelah user memilih budget
+  // 2. Load rekomendasi resep live HANYA setelah user memilih budget (sort dilakukan di memori 0 ms)
   useEffect(() => {
     if (!savedPlan || !recipeRequestKey) return;
 
@@ -238,8 +268,9 @@ export function RecipesCatalog() {
       servings: savedPlan.servings,
       regionId: activeRegionId || undefined,
       region: activeRegionId ? undefined : "Surabaya",
-      sort: selectedSort,
+      sort: "cheapest",
       limit: 200,
+      bypassCache: reloadNonce > 0,
     })
       .then((res) => {
         if (isCancelled) return;
@@ -266,7 +297,7 @@ export function RecipesCatalog() {
     return () => {
       isCancelled = true;
     };
-  }, [savedPlan, activeRegionId, selectedSort, recipeRequestKey]);
+  }, [savedPlan, activeRegionId, recipeRequestKey, reloadNonce]);
 
   // 3. Sinkronkan resep tersimpan saat user login
   useEffect(() => {
@@ -328,7 +359,7 @@ export function RecipesCatalog() {
 
     const normalizedSearch = searchQuery.trim().toLowerCase();
 
-    return recipes.filter((recipe) => {
+    const matched = recipes.filter((recipe) => {
       if (normalizedSearch) {
         const text =
           `${recipe.name} ${recipe.description} ${recipe.categories.join(" ")}`.toLowerCase();
@@ -338,7 +369,33 @@ export function RecipesCatalog() {
       }
       return matchesRecipeFilters(recipe, savedPlan.preferences, sidebarFilters);
     });
-  }, [recipes, searchQuery, savedPlan, sidebarFilters]);
+
+    const sorted = [...matched];
+    switch (selectedSort) {
+      case "most_expensive":
+        sorted.sort((a, b) => b.estimated_cost - a.estimated_cost);
+        break;
+      case "fastest":
+        sorted.sort((a, b) =>
+          a.cook_time_minutes !== b.cook_time_minutes
+            ? a.cook_time_minutes - b.cook_time_minutes
+            : a.estimated_cost - b.estimated_cost,
+        );
+        break;
+      case "name":
+        sorted.sort((a, b) => a.name.localeCompare(b.name, "id"));
+        break;
+      case "cheapest":
+      default:
+        sorted.sort((a, b) =>
+          a.estimated_cost !== b.estimated_cost
+            ? a.estimated_cost - b.estimated_cost
+            : a.name.localeCompare(b.name, "id"),
+        );
+        break;
+    }
+    return sorted;
+  }, [recipes, searchQuery, savedPlan, sidebarFilters, selectedSort]);
 
   const totalItems = filteredRecipes.length;
   const totalPages = Math.max(1, Math.ceil(totalItems / RECIPES_PER_PAGE));
@@ -509,10 +566,10 @@ export function RecipesCatalog() {
         <header className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h1 className="text-2xl font-extrabold tracking-tight text-ink-primary sm:text-3xl">
-              Rekomendasi &amp; Jelajah Resep
+              {t("recipes.pageTitle")}
             </h1>
             <p className="mt-1 text-xs text-ink-muted sm:text-sm">
-              Temukan ide masakan lezat yang ramah di kantong dan mudah dibuat.
+              {t("recipes.pageSubtitle")}
             </p>
           </div>
 
@@ -527,7 +584,13 @@ export function RecipesCatalog() {
                 </span>
                 <span className="inline-flex items-center gap-1 text-ink-secondary">
                   <UsersIcon className="h-3.5 w-3.5 text-brand-primary" />
-                  {formatServingsRangeLabel(savedPlan.servings)}
+                  {locale === "en"
+                    ? savedPlan.servings <= 2
+                      ? t("recipes.servings12")
+                      : savedPlan.servings <= 4
+                        ? t("recipes.servings34")
+                        : t("recipes.servings5Plus")
+                    : formatServingsRangeLabel(savedPlan.servings)}
                 </span>
                 <span aria-hidden="true" className="text-brand-border">
                   •
@@ -546,7 +609,7 @@ export function RecipesCatalog() {
               onClick={openPlannerModal}
               className="rounded-xl"
             >
-              {savedPlan ? "Atur Ulang Budget" : "Atur Budget"}
+              {savedPlan ? t("recipes.editPlanner") : t("recipes.openPlanner")}
             </Button>
           </div>
         </header>
@@ -582,14 +645,14 @@ export function RecipesCatalog() {
           </div>
 
           <section
-            aria-label="Daftar rekomendasi resep"
+            aria-label={t("recipes.listAriaLabel")}
             className="lg:col-span-9"
           >
             {/* Bar Pencarian + Sort */}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="relative flex-1">
                 <label htmlFor="recipes-catalog-search" className="sr-only">
-                  Cari resep masakan atau bahan
+                  {t("recipes.searchAria")}
                 </label>
                 <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted" />
                 <input
@@ -600,7 +663,7 @@ export function RecipesCatalog() {
                     setSearchQuery(event.target.value);
                     setCurrentPage(1);
                   }}
-                  placeholder="Cari resep masakan atau bahan..."
+                  placeholder={t("recipes.searchPlaceholder")}
                   className={cn(
                     "h-10 w-full rounded-xl border border-border-subtle bg-surface pl-10 pr-4 text-sm text-ink-primary shadow-[0_1px_2px_rgba(28,25,23,0.02)]",
                     "placeholder:text-ink-muted/85 transition-colors",
@@ -615,7 +678,7 @@ export function RecipesCatalog() {
                       setSearchQuery("");
                       setCurrentPage(1);
                     }}
-                    aria-label="Hapus pencarian resep"
+                    aria-label={t("recipes.clearSearchAria")}
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-full p-1 text-ink-muted hover:bg-surface-muted hover:text-ink-primary"
                   >
                     <CloseIcon className="h-3.5 w-3.5" />
@@ -625,13 +688,13 @@ export function RecipesCatalog() {
 
               <div className="relative w-full shrink-0 sm:w-auto">
                 <label htmlFor="recipes-sort-select" className="sr-only">
-                  Urutkan resep
+                  {t("recipes.sortAria")}
                 </label>
                 <span
                   aria-hidden="true"
                   className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-ink-muted"
                 >
-                  Sort by:
+                  {t("recipes.sortByLabel")}
                 </span>
                 <select
                   id="recipes-sort-select"
@@ -647,7 +710,7 @@ export function RecipesCatalog() {
                 >
                   {RECIPE_SORT_OPTIONS.map((option) => (
                     <option key={option.id} value={option.id}>
-                      {option.label}
+                      {t(SORT_LABEL_KEYS[option.id])}
                     </option>
                   ))}
                 </select>
@@ -668,12 +731,10 @@ export function RecipesCatalog() {
               /* State Wajib Isi Budget Terlebih Dahulu (Belum Ada di Session Cookie) */
               <div className="mt-6 rounded-2xl border border-dashed border-brand-border bg-surface px-6 py-14 text-center shadow-[0_1px_4px_rgba(28,25,23,0.03)]">
                 <h2 className="text-lg font-extrabold tracking-tight text-ink-primary sm:text-xl">
-                  Atur Budget Masakmu Terlebih Dahulu
+                  {t("recipes.mustSetBudgetTitle")}
                 </h2>
                 <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-ink-muted sm:text-sm">
-                  Silakan tentukan budget masak, jumlah porsi, dan wilayah
-                  belanjamu agar BudgetIn bisa menampilkan rekomendasi menu
-                  masakan dengan perhitungan harga pasar terkini.
+                  {t("recipes.mustSetBudgetDesc")}
                 </p>
                 <div className="mt-6 flex justify-center">
                   <Button
@@ -683,7 +744,7 @@ export function RecipesCatalog() {
                     onClick={openPlannerModal}
                     className="rounded-xl"
                   >
-                    <span>Atur Budget Sekarang</span>
+                    <span>{t("recipes.setBudgetNow")}</span>
                     <ArrowRightIcon />
                   </Button>
                 </div>
@@ -693,25 +754,32 @@ export function RecipesCatalog() {
                 {/* Strip Ringkasan & Chip Filter Aktif */}
                 <div className="mt-3.5 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
                   <span>
-                    Menampilkan{" "}
+                    {t("recipes.showingFilteredPrefix")}{" "}
                     <strong className="font-semibold text-ink-primary">
                       {totalItems}
                     </strong>{" "}
-                    menu sesuai filter
+                    {t("recipes.showingFilteredSuffix")}
                     {activeChips.length > 0 ? ":" : ""}
                   </span>
 
-                  {activeChips.map((chip) => (
-                    <button
-                      key={chip.key}
-                      type="button"
-                      onClick={chip.onRemove}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-brand-border/80 bg-brand-soft px-2.5 py-0.5 text-[11px] font-semibold text-brand-primary transition-colors hover:bg-brand-primary hover:text-white"
-                    >
-                      <span>{chip.label}</span>
-                      <CloseIcon className="h-3 w-3" />
-                    </button>
-                  ))}
+                  {activeChips.map((chip) => {
+                    const chipRawId = chip.key.replace(
+                      /^(style|flavor|ing|pref)-/,
+                      "",
+                    );
+                    const chipKey = CHIP_LABEL_KEYS[chipRawId];
+                    return (
+                      <button
+                        key={chip.key}
+                        type="button"
+                        onClick={chip.onRemove}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-brand-border/80 bg-brand-soft px-2.5 py-0.5 text-[11px] font-semibold text-brand-primary transition-colors hover:bg-brand-primary hover:text-white"
+                      >
+                        <span>{chipKey ? t(chipKey) : chip.label}</span>
+                        <CloseIcon className="h-3 w-3" />
+                      </button>
+                    );
+                  })}
                 </div>
 
                 {/* Grid Kartu Resep */}
@@ -727,7 +795,7 @@ export function RecipesCatalog() {
                 ) : errorMessage ? (
                   <div className="mt-4 rounded-2xl border border-border-subtle bg-surface px-6 py-12 text-center">
                     <p className="text-sm font-bold text-red-700 dark:text-red-400">
-                      Gagal memuat rekomendasi resep
+                      {t("recipes.errorTitle")}
                     </p>
                     <p className="mt-1 text-xs text-ink-muted">{errorMessage}</p>
                     <Button
@@ -737,17 +805,16 @@ export function RecipesCatalog() {
                       onClick={handleRetry}
                       className="mt-4"
                     >
-                      Coba Lagi
+                      {t("common.retry")}
                     </Button>
                   </div>
                 ) : paginatedRecipes.length === 0 ? (
                   <div className="mt-4 rounded-2xl border border-border-subtle bg-surface px-6 py-12 text-center">
                     <p className="text-sm font-bold text-ink-primary">
-                      Tidak ada resep yang cocok dengan filter ini
+                      {t("recipes.emptyTitle")}
                     </p>
                     <p className="mt-1 text-xs text-ink-muted">
-                      Coba reset filter makanan atau naikkan nominal budget
-                      masakmu.
+                      {t("recipes.emptyDesc")}
                     </p>
                     <div className="mt-4 flex flex-wrap justify-center gap-2.5">
                       <Button
@@ -757,7 +824,7 @@ export function RecipesCatalog() {
                         onClick={handleResetFilters}
                         className="border-border-subtle"
                       >
-                        Reset Filter
+                        {t("common.resetFilter")}
                       </Button>
                       <Button
                         type="button"
@@ -765,7 +832,7 @@ export function RecipesCatalog() {
                         size="sm"
                         onClick={openPlannerModal}
                       >
-                        Atur Ulang Budget
+                        {t("recipes.editPlanner")}
                       </Button>
                     </div>
                   </div>
@@ -799,20 +866,26 @@ export function RecipesCatalog() {
                           startIndex={startIndex}
                           endIndex={endIndex}
                           totalItems={totalItems}
-                          itemLabel="resep"
-                          ariaLabel="Navigasi halaman daftar resep"
+                          itemLabel={t("recipes.paginationItemLabel")}
+                          ariaLabel={t("recipes.paginationAria")}
                           onPageChange={setCurrentPage}
                         />
                       </div>
                     ) : null}
 
                     <p className="mt-4 text-xs text-ink-muted">
-                      Menampilkan {startIndex}–{endIndex} dari {totalItems}{" "}
-                      rekomendasi menu berdasarkan budget{" "}
+                      {t("recipes.footerSummaryPrefix", {
+                        start: startIndex,
+                        end: endIndex,
+                        total: totalItems,
+                      })}{" "}
                       <strong className="font-semibold text-ink-secondary">
                         {formatRupiah(savedPlan.budget)}
                       </strong>{" "}
-                      • Wilayah {activeRegionName} • Sumber harga: {sumberHarga}
+                      {t("recipes.footerSummarySuffix", {
+                        source: sumberHarga,
+                        region: activeRegionName,
+                      })}
                     </p>
                   </>
                 )}

@@ -2,11 +2,13 @@
 
 import { useParams, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useLocale } from "@/components/preferences";
 import { Button, Container } from "@/components/ui";
 import { ApiError } from "@/lib/api/auth";
 import { fetchPriceHistory, fetchRegions } from "@/lib/api/prices";
 import { fetchRecommendedRecipes } from "@/lib/api/recipes";
 import { cn } from "@/lib/cn";
+import type { Locale } from "@/lib/i18n/config";
 import type { PriceHistoryResponse, RecommendedRecipe } from "@/lib/schemas";
 import type { PriceDeltaStatus } from "@/types/landing";
 import { PriceDetailHeader } from "./PriceDetailHeader";
@@ -14,29 +16,23 @@ import { PriceStatsGrid } from "./PriceStatsGrid";
 import { PriceTrendChart } from "./PriceTrendChart";
 import { RelatedRecipesCard } from "./RelatedRecipesCard";
 
-interface RangeOption {
-  readonly days: number;
-  readonly label: string;
-  readonly avgLabel: string;
-}
+const statDateFormatters: Record<Locale, Intl.DateTimeFormat> = {
+  id: new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "short",
+  }),
+  en: new Intl.DateTimeFormat("en-US", {
+    day: "numeric",
+    month: "short",
+  }),
+};
 
-const RANGE_OPTIONS: readonly RangeOption[] = [
-  { days: 7, label: "7 Hari", avgLabel: "Rata-rata 7 Hari" },
-  { days: 30, label: "1 Bulan", avgLabel: "Rata-rata 30 Hari" },
-  { days: 90, label: "3 Bulan", avgLabel: "Rata-rata 3 Bulan" },
-];
-
-const statDateFormatter = new Intl.DateTimeFormat("id-ID", {
-  day: "numeric",
-  month: "short",
-});
-
-function formatStatDate(dateStr: string): string {
+function formatStatDate(dateStr: string, locale: Locale): string {
   const parsed = new Date(
     /^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? `${dateStr}T00:00:00` : dateStr,
   );
   if (Number.isNaN(parsed.getTime())) return dateStr;
-  return statDateFormatter.format(parsed);
+  return statDateFormatters[locale].format(parsed);
 }
 
 function extractShortIngredientKeyword(name: string, category: string): string {
@@ -48,6 +44,7 @@ function extractShortIngredientKeyword(name: string, category: string): string {
 }
 
 export function IngredientPriceDetailView() {
+  const { locale, t } = useLocale();
   const params = useParams<{ ingredientId: string }>();
   const searchParams = useSearchParams();
 
@@ -252,18 +249,27 @@ export function IngredientPriceDetailView() {
       unitQuantity: latest.quantity || 1,
       unitLabel: latest.unit || historyData?.ingredient.base_unit || "kg",
       highestPrice: highest.price,
-      highestDate: formatStatDate(highest.date),
+      highestDate: formatStatDate(highest.date, locale),
       lowestPrice: lowest.price,
-      lowestDate: formatStatDate(lowest.date),
+      lowestDate: formatStatDate(lowest.date, locale),
       averagePrice: Math.round(sum / points.length),
       deltaStatus,
       deltaAmount: Math.abs(diff),
       deltaPercent: pct,
     };
-  }, [visibleHistory, historyData]);
+  }, [visibleHistory, historyData, locale]);
+
+  const rangeOptions = useMemo(
+    () => [
+      { days: 7, label: t("prices.detailRange7"), avgLabel: t("prices.detailAvg7") },
+      { days: 30, label: t("prices.detailRange30"), avgLabel: t("prices.detailAvg30") },
+      { days: 90, label: t("prices.detailRange90"), avgLabel: t("prices.detailAvg90") },
+    ],
+    [t],
+  );
 
   const activeRange =
-    RANGE_OPTIONS.find((opt) => opt.days === selectedDays) ?? RANGE_OPTIONS[1];
+    rangeOptions.find((opt) => opt.days === selectedDays) ?? rangeOptions[1];
 
   const handleRetry = useCallback(() => {
     setErrorMessage(null);
@@ -294,10 +300,10 @@ export function IngredientPriceDetailView() {
         <Container>
           <div className="mx-auto max-w-md rounded-2xl border border-border-subtle bg-surface p-8 text-center shadow-xs">
             <h1 className="text-base font-bold text-ink-primary">
-              Gagal memuat detail riwayat harga
+              {t("prices.detailErrorTitle")}
             </h1>
             <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
-              {errorMessage ?? "Data riwayat bahan pangan tidak ditemukan."}
+              {errorMessage ?? t("prices.detailErrorFallback")}
             </p>
             <Button
               type="button"
@@ -306,7 +312,7 @@ export function IngredientPriceDetailView() {
               onClick={handleRetry}
               className="mt-5"
             >
-              Coba Lagi
+              {t("common.retry")}
             </Button>
           </div>
         </Container>
@@ -346,15 +352,15 @@ export function IngredientPriceDetailView() {
                 id="price-trend-heading"
                 className="text-base font-extrabold tracking-tight text-ink-primary sm:text-lg"
               >
-                Tren Perubahan Harga
+                {t("prices.detailTrendHeading")}
               </h2>
 
               <div
                 role="tablist"
-                aria-label="Rentang waktu grafik harga"
+                aria-label={t("prices.detailRangeAria")}
                 className="flex flex-wrap items-center gap-1.5"
               >
-                {RANGE_OPTIONS.map((option) => {
+                {rangeOptions.map((option) => {
                   const isActive = option.days === selectedDays;
                   return (
                     <button
@@ -390,6 +396,7 @@ export function IngredientPriceDetailView() {
             </div>
 
             <PriceStatsGrid
+              currentPrice={computedStats.currentPrice}
               highestPrice={computedStats.highestPrice}
               highestDate={computedStats.highestDate}
               lowestPrice={computedStats.lowestPrice}
@@ -415,7 +422,7 @@ export function IngredientPriceDetailView() {
         <aside className="mt-5 rounded-xl border border-border-subtle/80 bg-surface-muted/60 px-4 py-3 text-[11px] leading-relaxed text-ink-muted">
           <p>
             <strong className="font-semibold text-ink-secondary">
-              Sumber Data:
+              {t("common.dataSourceLabel")}
             </strong>{" "}
             {historyData.sumber}. {historyData.disclaimer}
           </p>

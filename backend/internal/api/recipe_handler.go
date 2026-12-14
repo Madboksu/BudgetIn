@@ -31,6 +31,7 @@ func (h *RecipeHandler) ListCategories(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal mengambil daftar kategori resep"})
 		return
 	}
+	w.Header().Set("Cache-Control", "public, max-age=120, stale-while-revalidate=300")
 	writeJSON(w, http.StatusOK, map[string]any{
 		"total": len(items),
 		"data":  items,
@@ -93,6 +94,7 @@ func (h *RecipeHandler) Recommend(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	w.Header().Set("Cache-Control", "public, max-age=60, stale-while-revalidate=300")
 	writeJSON(w, http.StatusOK, resp)
 }
 
@@ -124,5 +126,6 @@ func (h *RecipeHandler) GetDetail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	w.Header().Set("Cache-Control", "public, max-age=60, stale-while-revalidate=300")
 	writeJSON(w, http.StatusOK, resp)
 }

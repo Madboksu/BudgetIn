@@ -1,5 +1,9 @@
 import { ApiError } from "@/lib/api/auth";
 import {
+  cachedFetch,
+  invalidateCacheByPrefix,
+} from "@/lib/api/cache";
+import {
   latestPricesResponseSchema,
   priceHistoryResponseSchema,
   regionsResponseSchema,
@@ -40,7 +44,6 @@ async function fetchJson(
     response = await fetch(url, {
       ...init,
       credentials: "include",
-      cache: "no-store",
     });
   } catch {
     throw new ApiError(
@@ -86,6 +89,7 @@ export async function fetchRegions(params?: {
   province?: string;
   level?: string;
   search?: string;
+  bypassCache?: boolean;
 }): Promise<ApiRegion[]> {
   const targetProvince = params?.province ?? DEFAULT_PIHPS_PROVINCE;
   const qs = new URLSearchParams();
@@ -94,14 +98,23 @@ export async function fetchRegions(params?: {
   if (params?.search) qs.set("search", params.search);
 
   const query = qs.toString();
-  const raw = await fetchJson(`/api/v1/regions${query ? `?${query}` : ""}`);
-  const parsed = regionsResponseSchema.safeParse(raw);
+  const cacheKey = `prices:regions:${query}`;
+  const run = async () => {
+    const raw = await fetchJson(`/api/v1/regions${query ? `?${query}` : ""}`);
+    const parsed = regionsResponseSchema.safeParse(raw);
 
-  if (!parsed.success) {
-    throw new ApiError("Format data wilayah dari server tidak valid.", 500);
+    if (!parsed.success) {
+      throw new ApiError("Format data wilayah dari server tidak valid.", 500);
+    }
+
+    return filterRegionsByProvince(parsed.data.data, targetProvince);
+  };
+
+  if (params?.bypassCache) {
+    invalidateCacheByPrefix("prices:regions:");
+    return run();
   }
-
-  return filterRegionsByProvince(parsed.data.data, targetProvince);
+  return cachedFetch(cacheKey, run, 5 * 60 * 1000);
 }
 
 export interface FetchLatestPricesParams {
@@ -110,6 +123,7 @@ export interface FetchLatestPricesParams {
   readonly ingredientId?: string;
   readonly search?: string;
   readonly category?: string;
+  readonly bypassCache?: boolean;
 }
 
 export async function fetchLatestPrices(
@@ -123,25 +137,35 @@ export async function fetchLatestPrices(
   if (params.category) qs.set("category", params.category);
 
   const query = qs.toString();
-  const raw = await fetchJson(
-    `/api/v1/prices/latest${query ? `?${query}` : ""}`,
-  );
-  const parsed = latestPricesResponseSchema.safeParse(raw);
-
-  if (!parsed.success) {
-    throw new ApiError(
-      "Format data harga bahan dari server tidak valid.",
-      500,
+  const cacheKey = `prices:latest:${query}`;
+  const run = async () => {
+    const raw = await fetchJson(
+      `/api/v1/prices/latest${query ? `?${query}` : ""}`,
     );
-  }
+    const parsed = latestPricesResponseSchema.safeParse(raw);
 
-  return parsed.data;
+    if (!parsed.success) {
+      throw new ApiError(
+        "Format data harga bahan dari server tidak valid.",
+        500,
+      );
+    }
+
+    return parsed.data;
+  };
+
+  if (params.bypassCache) {
+    invalidateCacheByPrefix("prices:latest:");
+    return run();
+  }
+  return cachedFetch(cacheKey, run, 3 * 60 * 1000);
 }
 
 export async function fetchPriceHistory(params: {
   readonly ingredientId: string;
   readonly regionId: string;
   readonly days?: number;
+  readonly bypassCache?: boolean;
 }): Promise<PriceHistoryResponse> {
   const qs = new URLSearchParams({
     ingredient_id: params.ingredientId,
@@ -149,17 +173,27 @@ export async function fetchPriceHistory(params: {
     days: String(params.days ?? 30),
   });
 
-  const raw = await fetchJson(`/api/v1/prices/history?${qs.toString()}`);
-  const parsed = priceHistoryResponseSchema.safeParse(raw);
+  const query = qs.toString();
+  const cacheKey = `prices:history:${query}`;
+  const run = async () => {
+    const raw = await fetchJson(`/api/v1/prices/history?${query}`);
+    const parsed = priceHistoryResponseSchema.safeParse(raw);
 
-  if (!parsed.success) {
-    throw new ApiError(
-      "Format data riwayat harga dari server tidak valid.",
-      500,
-    );
+    if (!parsed.success) {
+      throw new ApiError(
+        "Format data riwayat harga dari server tidak valid.",
+        500,
+      );
+    }
+
+    return parsed.data;
+  };
+
+  if (params.bypassCache) {
+    invalidateCacheByPrefix(`prices:history:${query}`);
+    return run();
   }
-
-  return parsed.data;
+  return cachedFetch(cacheKey, run, 3 * 60 * 1000);
 }
 
 export function isLiveScrapedPrice(
@@ -185,6 +219,9 @@ export async function triggerPriceSync(
   if (!parsed.success) {
     throw new ApiError("Format respons sinkronisasi harga tidak valid.", 500);
   }
+
+  invalidateCacheByPrefix("prices:");
+  invalidateCacheByPrefix("recipes:");
 
   return parsed.data;
 }

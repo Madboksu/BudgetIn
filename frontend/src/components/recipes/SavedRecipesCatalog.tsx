@@ -10,6 +10,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { useAuth } from "@/components/auth";
+import { useLocale } from "@/components/preferences";
 import {
   ArrowRightIcon,
   BookmarkIcon,
@@ -75,6 +76,7 @@ function pickDefaultRegionId(
 
 export function SavedRecipesCatalog() {
   const { user, isLoading: isAuthLoading } = useAuth();
+  const { locale, t } = useLocale();
 
   const rawSavedPlan = useSyncExternalStore(
     subscribeBudgetPlanSession,
@@ -252,24 +254,23 @@ export function SavedRecipesCatalog() {
           <div>
             <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="text-2xl font-extrabold tracking-tight text-ink-primary sm:text-3xl">
-                Resep Tersimpan
+                {t("recipes.savedPageTitle")}
               </h1>
               {user && isSettled ? (
                 <span className="inline-flex items-center rounded-full border border-brand-border/80 bg-brand-soft px-2.5 py-0.5 text-xs font-bold tabular-nums text-brand-primary">
-                  {items.length} resep
+                  {t("recipes.savedPageCountBadge", { count: items.length })}
                 </span>
               ) : null}
             </div>
             <p className="mt-1 text-xs text-ink-muted sm:text-sm">
-              Setiap resep menyimpan porsi pilihannya sendiri dan menghitung
-              estimasi harga PIHPS Jawa Timur secara otomatis.
+              {t("recipes.savedPageSubtitle")}
             </p>
           </div>
 
           {user ? (
             <div className="relative self-start lg:self-auto">
               <label htmlFor="saved-recipes-region" className="sr-only">
-                Pilih wilayah belanja Jawa Timur
+                {t("recipes.detailSelectRegionAria")}
               </label>
               <MapPinIcon className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-brand-primary" />
               <select
@@ -285,7 +286,7 @@ export function SavedRecipesCatalog() {
                   regions.map((region) => (
                     <option key={region.id} value={region.id}>
                       {region.region_level === "provinsi"
-                        ? `${region.name} (Rata-rata Provinsi)`
+                        ? `${region.name} (${t("prices.provinceAvgSuffix")})`
                         : region.name}
                     </option>
                   ))
@@ -311,12 +312,10 @@ export function SavedRecipesCatalog() {
               <BookmarkIcon filled className="h-5 w-5" />
             </div>
             <h2 className="mt-4 text-lg font-extrabold tracking-tight text-ink-primary">
-              Masuk untuk Menyimpan &amp; Melihat Resep Pilihanmu
+              {t("recipes.savedGuestTitle")}
             </h2>
             <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-ink-muted sm:text-sm">
-              Fitur simpan resep tersedia khusus untuk akun yang sedang masuk
-              agar daftar menu hemat favoritmu beserta porsi tiap resep
-              tersimpan rapi di akunmu.
+              {t("recipes.savedGuestDesc")}
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <Button
@@ -325,7 +324,7 @@ export function SavedRecipesCatalog() {
                 size="md"
                 className="rounded-xl"
               >
-                <span>Masuk Akun</span>
+                <span>{t("recipes.savedGuestSignIn")}</span>
                 <ArrowRightIcon />
               </Button>
               <Button
@@ -334,7 +333,7 @@ export function SavedRecipesCatalog() {
                 size="md"
                 className="rounded-xl border-border-subtle"
               >
-                Daftar Gratis
+                {t("recipes.savedGuestSignUp")}
               </Button>
             </div>
           </div>
@@ -343,7 +342,7 @@ export function SavedRecipesCatalog() {
             {items.length > 0 ? (
               <div className="relative max-w-md">
                 <label htmlFor="saved-recipes-search" className="sr-only">
-                  Cari resep tersimpan
+                  {t("recipes.savedSearchAria")}
                 </label>
                 <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted" />
                 <input
@@ -351,7 +350,7 @@ export function SavedRecipesCatalog() {
                   type="search"
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
-                  placeholder="Cari di resep tersimpan..."
+                  placeholder={t("recipes.savedSearchPlaceholder")}
                   className={cn(
                     "h-10 w-full rounded-xl border border-border-subtle bg-surface pl-10 pr-4 text-sm text-ink-primary shadow-[0_1px_2px_rgba(28,25,23,0.02)]",
                     "placeholder:text-ink-muted/85 transition-colors",
@@ -363,7 +362,7 @@ export function SavedRecipesCatalog() {
                   <button
                     type="button"
                     onClick={() => setSearchQuery("")}
-                    aria-label="Hapus pencarian"
+                    aria-label={t("recipes.savedClearSearchAria")}
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-full p-1 text-ink-muted hover:bg-surface-muted hover:text-ink-primary"
                   >
                     <CloseIcon className="h-3.5 w-3.5" />
@@ -393,7 +392,7 @@ export function SavedRecipesCatalog() {
             ) : errorMessage ? (
               <div className="rounded-2xl border border-border-subtle bg-surface px-6 py-12 text-center">
                 <p className="text-sm font-bold text-red-700 dark:text-red-400">
-                  Gagal memuat resep tersimpan
+                  {t("recipes.savedErrorTitle")}
                 </p>
                 <p className="mt-1 text-xs text-ink-muted">{errorMessage}</p>
                 <Button
@@ -403,7 +402,7 @@ export function SavedRecipesCatalog() {
                   onClick={() => setReloadNonce((prev) => prev + 1)}
                   className="mt-4"
                 >
-                  Coba Lagi
+                  {t("common.retry")}
                 </Button>
               </div>
             ) : items.length === 0 ? (
@@ -412,12 +411,10 @@ export function SavedRecipesCatalog() {
                   <BookmarkIcon className="h-5 w-5" />
                 </div>
                 <h2 className="mt-4 text-base font-extrabold text-ink-primary">
-                  Belum ada resep yang disimpan
+                  {t("recipes.savedEmptyTitle")}
                 </h2>
                 <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-ink-muted">
-                  Klik ikon simpan pada kartu resep di halaman Recipes atau
-                  tombol Simpan Resep di halaman detail untuk menyimpannya di
-                  sini.
+                  {t("recipes.savedEmptyDesc")}
                 </p>
                 <div className="mt-5 flex justify-center">
                   <Button
@@ -426,7 +423,7 @@ export function SavedRecipesCatalog() {
                     size="md"
                     className="rounded-xl"
                   >
-                    <span>Jelajahi Resep</span>
+                    <span>{t("recipes.savedExploreBtn")}</span>
                     <ArrowRightIcon />
                   </Button>
                 </div>
@@ -434,8 +431,10 @@ export function SavedRecipesCatalog() {
             ) : filteredItems.length === 0 ? (
               <div className="rounded-2xl border border-border-subtle bg-surface px-6 py-12 text-center">
                 <p className="text-sm font-bold text-ink-primary">
-                  Tidak ada resep tersimpan yang cocok dengan &ldquo;
-                  {searchQuery}&rdquo;
+                  {t("recipes.savedNoMatchTitle")}
+                </p>
+                <p className="mt-1 text-xs text-ink-muted">
+                  {t("recipes.savedNoMatchDesc")}
                 </p>
                 <Button
                   type="button"
@@ -444,7 +443,7 @@ export function SavedRecipesCatalog() {
                   onClick={() => setSearchQuery("")}
                   className="mt-4 border-border-subtle"
                 >
-                  Reset Pencarian
+                  {t("common.reset")}
                 </Button>
               </div>
             ) : (
@@ -466,7 +465,7 @@ export function SavedRecipesCatalog() {
                       item.recipe_id,
                     );
                     const savedDateLabel = item.favorited_at
-                      ? formatShortDate(item.favorited_at.slice(0, 10))
+                      ? formatShortDate(item.favorited_at.slice(0, 10), locale)
                       : "";
 
                     return (
@@ -490,12 +489,15 @@ export function SavedRecipesCatalog() {
                               <p className="flex flex-wrap items-center gap-x-2 text-[11px] text-ink-muted">
                                 <span className="inline-flex items-center gap-1">
                                   <ClockIcon className="h-3 w-3" />
-                                  {formatDuration(item.cook_time_minutes)}
+                                  {formatDuration(
+                                    item.cook_time_minutes,
+                                    locale,
+                                  )}
                                 </span>
                                 <span aria-hidden="true">•</span>
                                 <span className="inline-flex items-center gap-1 font-semibold text-ink-secondary">
                                   <UsersIcon className="h-3 w-3 text-brand-primary" />
-                                  {formatServings(cardServings)}
+                                  {formatServings(cardServings, locale)}
                                 </span>
                               </p>
                               <h2 className="mt-0.5 line-clamp-2 text-sm font-extrabold leading-snug tracking-tight text-ink-primary">
@@ -514,8 +516,10 @@ export function SavedRecipesCatalog() {
                               onClick={() =>
                                 void handleRemoveSaved(item.recipe_id)
                               }
-                              aria-label={`Hapus ${item.name} dari resep tersimpan`}
-                              title="Hapus dari resep tersimpan"
+                              aria-label={t("recipes.unsaveRecipeAria", {
+                                name: item.name,
+                              })}
+                              title={t("recipes.savedCardRemoveTitle")}
                               className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-brand-border bg-brand-soft text-brand-primary transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:cursor-wait disabled:opacity-50 dark:hover:border-red-900/60 dark:hover:bg-red-950/40 dark:hover:text-red-400"
                             >
                               <BookmarkIcon filled className="h-4 w-4" />
@@ -531,11 +535,13 @@ export function SavedRecipesCatalog() {
                           {/* Kontrol Porsi Khusus Kartu Ini */}
                           <div className="mt-3 flex items-center justify-between gap-2">
                             <span className="text-[11px] font-medium text-ink-muted">
-                              Porsi resep ini:
+                              {t("recipes.savedCardServingsLabel")}
                             </span>
                             <div
                               role="radiogroup"
-                              aria-label={`Pilih porsi untuk ${item.name}`}
+                              aria-label={t("recipes.savedCardServingsAria", {
+                                name: item.name,
+                              })}
                               className="inline-flex items-center gap-0.5 rounded-lg bg-surface-muted p-0.5"
                             >
                               {SERVINGS_PRESETS.map((preset) => {
@@ -573,16 +579,16 @@ export function SavedRecipesCatalog() {
                         <div className="mt-3.5 flex items-end justify-between gap-2 border-t border-border-subtle/70 pt-3">
                           <div>
                             <p className="text-xs text-ink-secondary">
-                              Estimasi:{" "}
+                              {t("recipes.cardEstimated")}{" "}
                               <strong className="font-extrabold tabular-nums text-ink-primary">
                                 {isUpdatingServings
-                                  ? "Menghitung..."
+                                  ? t("common.loading")
                                   : formatRupiah(item.estimated_cost)}
                               </strong>
                             </p>
                             {savedDateLabel ? (
                               <p className="mt-0.5 text-[11px] text-ink-muted">
-                                Disimpan {savedDateLabel}
+                                {savedDateLabel}
                               </p>
                             ) : null}
                           </div>
@@ -591,7 +597,7 @@ export function SavedRecipesCatalog() {
                             href={detailHref}
                             className="inline-flex h-8 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-surface px-3.5 text-xs font-semibold text-ink-primary transition-colors hover:border-brand-primary hover:bg-brand-soft hover:text-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
                           >
-                            Details
+                            {t("common.details")}
                           </Link>
                         </div>
                       </article>
@@ -600,8 +606,8 @@ export function SavedRecipesCatalog() {
                 </div>
 
                 <p className="text-xs text-ink-muted">
-                  Estimasi biaya tiap resep dihitung sesuai porsi masing-masing
-                  • Wilayah {activeRegionName} • Sumber: PIHPS Bank Indonesia
+                  {t("recipes.savedPageSubtitle")} • {activeRegionName} •{" "}
+                  {t("common.dataSourceLabel")} PIHPS Bank Indonesia
                 </p>
               </>
             )}

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/auth";
 import { useLocale } from "@/components/preferences";
-import { BookmarkIcon, UserIcon } from "@/components/ui";
+import { BookmarkIcon } from "@/components/ui";
 import { ROUTES } from "@/lib/routes";
 
 function getInitials(name: string): string {
@@ -52,9 +52,9 @@ export function AccountMenu() {
         href={ROUTES.login}
         title={t("nav.signInTitle")}
         aria-label={t("nav.signInAria")}
-        className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-border-subtle bg-surface-muted text-ink-primary transition-colors hover:border-brand-primary hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+        className="inline-flex h-9 items-center justify-center rounded-lg border border-brand-primary bg-brand-primary px-4 text-xs font-semibold text-white shadow-xs transition-colors hover:border-brand-primary-hover hover:bg-brand-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
       >
-        <UserIcon className="h-[18px] w-[18px]" />
+        Login
       </Link>
     );
   }
@@ -64,6 +64,7 @@ export function AccountMenu() {
     try {
       await logout();
       setIsOpen(false);
+      router.push(ROUTES.login);
       router.refresh();
     } finally {
       setIsLoggingOut(false);

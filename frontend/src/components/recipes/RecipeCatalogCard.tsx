@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useLocale } from "@/components/preferences";
 import { BookmarkIcon, ClockIcon, UsersIcon } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { formatDuration, formatRupiah, formatServings } from "@/lib/format";
@@ -26,6 +27,7 @@ export function RecipeCatalogCard({
   isTogglingSave = false,
   onToggleSave,
 }: RecipeCatalogCardProps) {
+  const { locale, t } = useLocale();
   const thumbnailSrc = resolveRecipeThumbnail(recipe);
   const detailHref = buildRecipeDetailPath(recipe.id, {
     servings: recipe.target_servings,
@@ -56,12 +58,12 @@ export function RecipeCatalogCard({
             <p className="flex flex-wrap items-center gap-x-2 text-[11px] text-ink-muted">
               <span className="inline-flex items-center gap-1">
                 <ClockIcon className="h-3 w-3" />
-                {formatDuration(recipe.cook_time_minutes)}
+                {formatDuration(recipe.cook_time_minutes, locale)}
               </span>
               <span aria-hidden="true">•</span>
               <span className="inline-flex items-center gap-1">
                 <UsersIcon className="h-3 w-3" />
-                {formatServings(recipe.target_servings)}
+                {formatServings(recipe.target_servings, locale)}
               </span>
             </p>
             <h2 className="mt-0.5 line-clamp-2 text-sm font-extrabold leading-snug tracking-tight text-ink-primary">
@@ -82,10 +84,14 @@ export function RecipeCatalogCard({
               aria-pressed={isSaved}
               aria-label={
                 isSaved
-                  ? `Hapus ${recipe.name} dari resep tersimpan`
-                  : `Simpan ${recipe.name}`
+                  ? t("recipes.unsaveRecipeAria", { name: recipe.name })
+                  : t("recipes.saveRecipeAria", { name: recipe.name })
               }
-              title={isSaved ? "Tersimpan (klik untuk hapus)" : "Simpan resep"}
+              title={
+                isSaved
+                  ? t("recipes.savedRecipeTitle")
+                  : t("recipes.saveRecipeTitle")
+              }
               className={cn(
                 "inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border transition-colors disabled:cursor-wait disabled:opacity-50",
                 "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary",
@@ -101,14 +107,17 @@ export function RecipeCatalogCard({
 
         <p className="mt-2.5 line-clamp-2 text-xs leading-relaxed text-ink-secondary">
           {recipe.description ||
-            `Olahan rumahan dengan ${recipe.matched_ingredients} dari ${recipe.total_ingredients} bahan terhitung harga PIHPS.`}
+            t("recipes.cardDefaultDesc", {
+              matched: recipe.matched_ingredients,
+              total: recipe.total_ingredients,
+            })}
         </p>
       </div>
 
       <div className="mt-4 flex items-end justify-between gap-2 border-t border-border-subtle/70 pt-3">
         <div>
           <p className="text-xs text-ink-secondary">
-            Estimasi:{" "}
+            {t("recipes.cardEstimated")}{" "}
             <strong className="font-extrabold tabular-nums text-ink-primary">
               {formatRupiah(recipe.estimated_cost)}
             </strong>
@@ -116,11 +125,14 @@ export function RecipeCatalogCard({
 
           {savings > 0 ? (
             <span className="mt-1 inline-flex items-center rounded-full bg-status-down-bg px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-status-down-ink">
-              Hemat {formatRupiah(savings)}
+              {t("recipes.cardSavings", { amount: formatRupiah(savings) })}
             </span>
           ) : (
             <span className="mt-1 inline-flex items-center text-[11px] text-ink-muted">
-              {recipe.matched_ingredients}/{recipe.total_ingredients} bahan PIHPS
+              {t("recipes.cardMatchedCount", {
+                matched: recipe.matched_ingredients,
+                total: recipe.total_ingredients,
+              })}
             </span>
           )}
         </div>
@@ -129,7 +141,7 @@ export function RecipeCatalogCard({
           href={detailHref}
           className="inline-flex h-8 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-surface px-3.5 text-xs font-semibold text-ink-primary transition-colors hover:border-brand-primary hover:bg-brand-soft hover:text-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
         >
-          Details
+          {t("common.details")}
         </Link>
       </div>
     </article>

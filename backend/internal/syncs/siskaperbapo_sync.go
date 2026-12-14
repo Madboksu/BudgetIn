@@ -65,7 +65,7 @@ func (s *PriceSync) SyncSiskaperbapoJatim(ctx context.Context, client *Siskaperb
 		ing, err := s.ingredients.UpsertByExternalCode(ctx, ingredient.CreateInput{
 			Name:         item.Commodity.Name,
 			Category:     item.Commodity.Category,
-			BaseUnit:     item.Commodity.Unit,
+			BaseUnit:     NormalizeUnit(item.Commodity.Unit, ""),
 			ExternalCode: extCode,
 		})
 		if err != nil {
@@ -113,7 +113,7 @@ func (s *PriceSync) SyncSiskaperbapoJatim(ctx context.Context, client *Siskaperb
 					ExternalRecordID: fmt.Sprintf("%s|%s|%s|%s", extCode, reg.RegionLevel, reg.Name, dateStr),
 					Price:            float64(price),
 					PriceQuantity:    1,
-					PriceUnit:        item.Commodity.Unit,
+					PriceUnit:        NormalizeUnit(item.Commodity.Unit, ""),
 					ObservedAt:       obsTime,
 				})
 			}

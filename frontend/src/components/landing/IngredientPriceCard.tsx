@@ -29,7 +29,7 @@ export function IngredientPriceCard({
 
   return (
     <Link
-      href={ROUTES.prices}
+      href={item.href ?? ROUTES.prices}
       className="group flex flex-col overflow-hidden rounded-xl border border-border-subtle bg-surface shadow-[0_1px_3px_rgba(28,25,23,0.04)] transition-shadow duration-150 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
     >
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-surface-muted">

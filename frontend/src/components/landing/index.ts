@@ -3,6 +3,7 @@ export { HeroRecipeCarousel } from "./HeroRecipeCarousel";
 export { HeroSection } from "./HeroSection";
 export { IngredientPriceCard } from "./IngredientPriceCard";
 export { IngredientPricesSection } from "./IngredientPricesSection";
+export { LandingContent } from "./LandingContent";
 export { RecipeCard } from "./RecipeCard";
 export { RecipeFilterTabs } from "./RecipeFilterTabs";
 export { RecipeInspirationSection } from "./RecipeInspirationSection";

@@ -68,7 +68,7 @@ export function LoginForm() {
       if (error instanceof ApiError) {
         setApiError(error.message);
       } else {
-        setApiError("Terjadi kesalahan saat masuk. Silakan coba lagi.");
+        setApiError(t("auth.loginFallbackError"));
       }
     } finally {
       setIsSubmitting(false);
@@ -80,21 +80,21 @@ export function LoginForm() {
       {user ? (
         <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-3 text-xs text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200">
           <p className="font-semibold">
-            Kamu sudah masuk sebagai {user.name} ({user.email}).
+            {t("auth.alreadyLoggedIn", { name: user.name, email: user.email })}
           </p>
           <div className="mt-2 flex items-center gap-3">
             <Link
               href={ROUTES.home}
               className="font-semibold text-brand-primary underline underline-offset-2"
             >
-              Ke Beranda
+              {t("common.goHome")}
             </Link>
             <button
               type="button"
               onClick={() => void logout()}
               className="cursor-pointer font-medium text-ink-secondary hover:text-ink-primary"
             >
-              Keluar akun
+              {t("auth.logoutAccountShort")}
             </button>
           </div>
         </div>
@@ -174,11 +174,7 @@ export function LoginForm() {
 
           <button
             type="button"
-            onClick={() =>
-              setInfoMessage(
-                "Fitur reset password belum tersedia di backend saat ini.",
-              )
-            }
+            onClick={() => setInfoMessage(t("auth.resetPasswordNotice"))}
             className="cursor-pointer text-xs font-semibold text-brand-primary underline-offset-4 transition-colors hover:text-brand-primary-hover hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
           >
             {t("auth.forgotPasswordLabel")}

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useLocale } from "@/components/preferences";
-import { Container } from "@/components/ui";
+import { Button, Container } from "@/components/ui";
 import type {
   RecipeFilterId,
   RecipeFilterTab,
@@ -12,10 +12,14 @@ import { RecipeCard } from "./RecipeCard";
 import { RecipeFilterTabs } from "./RecipeFilterTabs";
 
 interface RecipeInspirationSectionProps {
-  readonly heading: string;
   readonly tabs: readonly RecipeFilterTab[];
   readonly recipes: readonly RecipeInspirationItem[];
+  readonly isLoading?: boolean;
+  readonly errorMessage?: string | null;
+  readonly onRetry?: () => void;
 }
+
+const SKELETON_ITEMS = [1, 2, 3, 4];
 
 function matchesFilter(
   recipe: RecipeInspirationItem,
@@ -37,6 +41,9 @@ function matchesFilter(
 export function RecipeInspirationSection({
   tabs,
   recipes,
+  isLoading = false,
+  errorMessage = null,
+  onRetry,
 }: RecipeInspirationSectionProps) {
   const { t } = useLocale();
   const [activeFilter, setActiveFilter] = useState<RecipeFilterId>("all");
@@ -61,7 +68,10 @@ export function RecipeInspirationSection({
   );
 
   const filteredRecipes = useMemo(
-    () => recipes.filter((recipe) => matchesFilter(recipe, activeFilter)),
+    () =>
+      recipes
+        .filter((recipe) => matchesFilter(recipe, activeFilter))
+        .slice(0, 8),
     [recipes, activeFilter],
   );
 
@@ -85,7 +95,40 @@ export function RecipeInspirationSection({
           onChange={setActiveFilter}
         />
 
-        {filteredRecipes.length > 0 ? (
+        {isLoading ? (
+          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {SKELETON_ITEMS.map((item) => (
+              <div
+                key={item}
+                className="overflow-hidden rounded-2xl border border-border-subtle bg-surface"
+              >
+                <div className="aspect-[16/11] w-full animate-pulse bg-surface-muted" />
+                <div className="space-y-2.5 p-4">
+                  <div className="h-3 w-1/2 animate-pulse rounded bg-surface-muted" />
+                  <div className="h-4 w-3/4 animate-pulse rounded bg-surface-muted" />
+                  <div className="h-9 w-full animate-pulse rounded-lg bg-surface-muted" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : errorMessage ? (
+          <div className="mt-5 flex flex-col items-center justify-center rounded-xl border border-border-subtle bg-surface px-4 py-8 text-center">
+            <p className="text-sm font-semibold text-ink-primary">
+              {errorMessage}
+            </p>
+            {onRetry ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={onRetry}
+                className="mt-3 border-border-subtle"
+              >
+                {t("common.retry")}
+              </Button>
+            ) : null}
+          </div>
+        ) : filteredRecipes.length > 0 ? (
           <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {filteredRecipes.map((recipe) => (
               <RecipeCard key={recipe.id} recipe={recipe} />

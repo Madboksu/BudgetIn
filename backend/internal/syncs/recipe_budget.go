@@ -42,6 +42,7 @@ type RecipeBudgetSync struct {
 	prices      *priceobservation.Service
 
 	cacheMu      sync.RWMutex
+	loadMu       sync.Mutex
 	catalogCache *cachedRecipeCatalog
 }
 
@@ -327,6 +328,18 @@ func (s *RecipeBudgetSync) loadCatalog(ctx context.Context) (*cachedRecipeCatalo
 	cached := s.catalogCache
 	s.cacheMu.RUnlock()
 
+	if cached != nil && now.Before(cached.expiresAt) {
+		return cached, nil
+	}
+
+	// Singleflight lock: cegah request paralel saat cache dingin memukul Neon berkali-kali
+	s.loadMu.Lock()
+	defer s.loadMu.Unlock()
+
+	now = time.Now()
+	s.cacheMu.RLock()
+	cached = s.catalogCache
+	s.cacheMu.RUnlock()
 	if cached != nil && now.Before(cached.expiresAt) {
 		return cached, nil
 	}
@@ -641,6 +654,34 @@ func (s *RecipeBudgetSync) GetRecipeDetail(ctx context.Context, recipeID string,
 	if servings <= 0 {
 		servings = 2
 	}
+
+	// Gunakan in-memory catalog cache agar detail resep merespons < 1 ms
+	// (menghindari 7-8 sequential round-trip ke Neon PostgreSQL)
+	if catalog, err := s.loadCatalog(ctx); err == nil {
+		var found recipe.Recipe
+		var ok bool
+		for _, rec := range catalog.recipes {
+			if rec.ID == recipeID {
+				found = rec
+				ok = true
+				break
+			}
+		}
+		if ok {
+			targetRegion, fallbackRegion, err := resolveRegionsFromSlice(catalog.regions, regionID, regionSearch)
+			if err != nil {
+				return RecipeDetailResponse{}, err
+			}
+			priceMap := buildPriceMapFromCatalog(catalog, targetRegion, fallbackRegion)
+			items := catalog.ingByRecipe[found.ID]
+			recCats := catalog.catsByRecipe[found.ID]
+			if recCats == nil {
+				recCats = []string{}
+			}
+			return buildRecipeDetailResponse(found, servings, targetRegion, recCats, items, priceMap), nil
+		}
+	}
+
 	rec, err := s.recipes.GetByID(ctx, recipeID)
 	if err != nil {
 		return RecipeDetailResponse{}, err
@@ -679,6 +720,17 @@ func (s *RecipeBudgetSync) GetRecipeDetail(ctx context.Context, recipeID string,
 		}
 	}
 
+	return buildRecipeDetailResponse(rec, servings, targetRegion, recCats, items, priceMap), nil
+}
+
+func buildRecipeDetailResponse(
+	rec recipe.Recipe,
+	servings int,
+	targetRegion *region.Region,
+	recCats []string,
+	items []recipe.RecipeIngredient,
+	priceMap map[string]float64,
+) RecipeDetailResponse {
 	baseServ := float64(rec.BaseServings)
 	if baseServ <= 0 {
 		baseServ = 2
@@ -715,7 +767,7 @@ func (s *RecipeBudgetSync) GetRecipeDetail(ctx context.Context, recipeID string,
 		EstimatedCost:  roundTo500(rawTotal),
 		Ingredients:    details,
 		SumberHarga:    DefaultSourceName,
-	}, nil
+	}
 }
 
 func (s *RecipeBudgetSync) resolveTargetRegions(ctx context.Context, regionID, regionSearch string) (*region.Region, *region.Region, error) {

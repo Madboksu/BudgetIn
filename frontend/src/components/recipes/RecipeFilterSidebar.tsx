@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useLocale } from "@/components/preferences";
 import { ChevronDownIcon } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import type { TranslationKey } from "@/lib/i18n";
 import {
   COOKING_STYLE_OPTIONS,
   FLAVOR_PROFILE_OPTIONS,
@@ -19,11 +21,28 @@ interface RecipeFilterSidebarProps {
   readonly onReset: () => void;
 }
 
+const OPTION_LABEL_KEYS: Record<string, TranslationKey> = {
+  kuah: "recipes.optKuah",
+  tumis: "recipes.optTumis",
+  goreng: "recipes.optGoreng",
+  "kukus-rebus": "recipes.optKukusRebus",
+  pedas: "recipes.optPedas",
+  gurih: "recipes.optGurih",
+  asin: "recipes.optAsin",
+  manis: "recipes.optManis",
+  ayam: "recipes.optAyam",
+  daging: "recipes.optDaging",
+  telur: "recipes.optTelur",
+  "tahu-tempe": "recipes.optTahuTempe",
+  "ikan-udang": "recipes.optIkanUdang",
+};
+
 interface FilterGroupProps {
   readonly title: string;
   readonly options: readonly FilterCheckboxOption[];
   readonly selectedIds: readonly string[];
   readonly onToggle: (id: string) => void;
+  readonly translateOption: (opt: FilterCheckboxOption) => string;
 }
 
 function FilterGroup({
@@ -31,6 +50,7 @@ function FilterGroup({
   options,
   selectedIds,
   onToggle,
+  translateOption,
 }: FilterGroupProps) {
   return (
     <div>
@@ -50,7 +70,7 @@ function FilterGroup({
                   className="h-4 w-4 cursor-pointer rounded border-border-subtle accent-brand-primary"
                 />
                 <span className={checked ? "font-semibold text-ink-primary" : ""}>
-                  {option.label}
+                  {translateOption(option)}
                 </span>
               </label>
             </li>
@@ -68,12 +88,18 @@ export function RecipeFilterSidebar({
   onToggleMainIngredient,
   onReset,
 }: RecipeFilterSidebarProps) {
+  const { t } = useLocale();
   const [isMobileExpanded, setIsMobileExpanded] = useState(false);
 
   const activeCount =
     filters.cookingStyles.length +
     filters.flavors.length +
     filters.mainIngredients.length;
+
+  const translateOption = (opt: FilterCheckboxOption): string => {
+    const key = OPTION_LABEL_KEYS[opt.id];
+    return key ? t(key) : opt.label;
+  };
 
   return (
     <aside className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-[0_1px_4px_rgba(28,25,23,0.04)]">
@@ -85,7 +111,7 @@ export function RecipeFilterSidebar({
           className="flex flex-1 cursor-pointer items-center justify-between text-left lg:cursor-default"
         >
           <span className="text-sm font-extrabold tracking-tight text-ink-primary">
-            Filter Makanan
+            {t("recipes.sidebarTitle")}
             {activeCount > 0 ? (
               <span className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-soft px-1.5 text-[11px] font-bold text-brand-primary">
                 {activeCount}
@@ -105,7 +131,7 @@ export function RecipeFilterSidebar({
           onClick={onReset}
           className="cursor-pointer text-xs font-semibold text-brand-primary transition-colors hover:text-brand-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
         >
-          Reset
+          {t("common.reset")}
         </button>
       </div>
 
@@ -116,24 +142,27 @@ export function RecipeFilterSidebar({
         )}
       >
         <FilterGroup
-          title="Jenis Masakan"
+          title={t("recipes.sidebarCookingStyle")}
           options={COOKING_STYLE_OPTIONS}
           selectedIds={filters.cookingStyles}
           onToggle={onToggleCookingStyle}
+          translateOption={translateOption}
         />
 
         <FilterGroup
-          title="Profil Rasa"
+          title={t("recipes.sidebarFlavor")}
           options={FLAVOR_PROFILE_OPTIONS}
           selectedIds={filters.flavors}
           onToggle={onToggleFlavor}
+          translateOption={translateOption}
         />
 
         <FilterGroup
-          title="Bahan Utama"
+          title={t("recipes.sidebarMainIngredient")}
           options={MAIN_INGREDIENT_OPTIONS}
           selectedIds={filters.mainIngredients}
           onToggle={onToggleMainIngredient}
+          translateOption={translateOption}
         />
       </div>
     </aside>

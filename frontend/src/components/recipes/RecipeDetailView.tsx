@@ -9,6 +9,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { useAuth } from "@/components/auth";
+import { useLocale } from "@/components/preferences";
 import {
   ArrowRightIcon,
   BookmarkIcon,
@@ -31,6 +32,7 @@ import {
 } from "@/lib/api/recipes";
 import { cn } from "@/lib/cn";
 import { formatDuration, formatRupiah, formatServings } from "@/lib/format";
+import type { TranslationKey } from "@/lib/i18n";
 import { buildPriceDetailPath, ROUTES } from "@/lib/routes";
 import type { ApiRegion, RecipeDetailResponse } from "@/lib/schemas";
 import {
@@ -83,10 +85,17 @@ function pickDefaultRegionId(
   return (firstCity ?? regions[0])?.id ?? "";
 }
 
+const SERVINGS_LABEL_KEYS: Record<string, TranslationKey> = {
+  "1-2": "recipes.servings12",
+  "3-4": "recipes.servings34",
+  "5+": "recipes.servings5Plus",
+};
+
 export function RecipeDetailView() {
   const params = useParams<{ recipeId: string }>();
   const searchParams = useSearchParams();
   const { user } = useAuth();
+  const { locale, t } = useLocale();
 
   const recipeId = decodeURIComponent(params.recipeId ?? "");
   const queryServings = parsePositiveInt(searchParams.get("servings"));
@@ -290,7 +299,9 @@ export function RecipeDetailView() {
         [recipeId]: updated.saved_servings || activeServings,
       }));
       setFavMessage(
-        `Porsi tersimpan diperbarui ke ${formatServings(activeServings)}.`,
+        t("recipes.detailUpdatedServingsMsg", {
+          servings: formatServings(activeServings, locale),
+        }),
       );
     } catch (error) {
       setFavMessage(
@@ -313,7 +324,7 @@ export function RecipeDetailView() {
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-secondary transition-colors hover:text-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
           >
             <ChevronLeftIcon className="h-4 w-4" />
-            <span>Kembali ke Daftar Resep</span>
+            <span>{t("recipes.detailBack")}</span>
           </Link>
         </div>
 
@@ -331,10 +342,10 @@ export function RecipeDetailView() {
         ) : errorMessage || !detail ? (
           <div className="rounded-2xl border border-border-subtle bg-surface px-6 py-12 text-center shadow-[0_1px_4px_rgba(28,25,23,0.04)]">
             <h1 className="text-lg font-extrabold text-ink-primary">
-              Detail resep tidak dapat dimuat
+              {t("recipes.detailErrorTitle")}
             </h1>
             <p className="mt-1.5 text-xs text-ink-muted">
-              {errorMessage || "Resep tidak ditemukan."}
+              {errorMessage || t("recipes.detailErrorNotFound")}
             </p>
             <div className="mt-5 flex flex-wrap justify-center gap-2.5">
               <Button
@@ -343,13 +354,13 @@ export function RecipeDetailView() {
                 size="sm"
                 onClick={() => setReloadNonce((prev) => prev + 1)}
               >
-                Coba Lagi
+                {t("common.retry")}
               </Button>
               <Link
                 href={ROUTES.recipes}
                 className="inline-flex h-9 items-center justify-center rounded-xl border border-border-subtle bg-surface px-4 text-xs font-semibold text-ink-primary transition-colors hover:border-brand-primary hover:bg-brand-soft hover:text-brand-primary"
               >
-                Lihat Semua Resep
+                {t("recipes.detailViewAll")}
               </Link>
             </div>
           </div>
@@ -387,18 +398,19 @@ export function RecipeDetailView() {
                 <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-border-subtle/80 pt-4">
                   <span className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-surface-muted px-3 text-xs font-semibold text-ink-secondary">
                     <ClockIcon className="h-3.5 w-3.5 text-brand-primary" />
-                    {formatDuration(detail.recipe.cook_time_minutes)}
+                    {formatDuration(detail.recipe.cook_time_minutes, locale)}
                   </span>
 
                   {/* Pilih Porsi */}
                   <div
                     role="radiogroup"
-                    aria-label="Sesuaikan jumlah porsi"
+                    aria-label={t("recipes.detailAdjustServingsAria")}
                     className="inline-flex items-center gap-1 rounded-xl bg-surface-muted p-1"
                   >
                     <UsersIcon className="ml-2 h-3.5 w-3.5 text-ink-muted" />
                     {SERVINGS_PRESETS.map((preset) => {
                       const isSelected = activeServings === preset.value;
+                      const labelKey = SERVINGS_LABEL_KEYS[preset.id];
                       return (
                         <button
                           key={preset.id}
@@ -413,7 +425,7 @@ export function RecipeDetailView() {
                               : "text-ink-secondary hover:text-ink-primary",
                           )}
                         >
-                          {preset.label}
+                          {labelKey ? t(labelKey) : preset.label}
                         </button>
                       );
                     })}
@@ -425,7 +437,7 @@ export function RecipeDetailView() {
                       htmlFor="recipe-detail-region-select"
                       className="sr-only"
                     >
-                      Pilih wilayah belanja Jawa Timur
+                      {t("recipes.detailSelectRegionAria")}
                     </label>
                     <MapPinIcon className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-brand-primary" />
                     <select
@@ -445,7 +457,7 @@ export function RecipeDetailView() {
                         regions.map((region) => (
                           <option key={region.id} value={region.id}>
                             {region.region_level === "provinsi"
-                              ? `${region.name} (Rata-rata Provinsi)`
+                              ? `${region.name} (${t("prices.provinceAvgSuffix")})`
                               : region.name}
                           </option>
                         ))
@@ -461,7 +473,9 @@ export function RecipeDetailView() {
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-xs font-semibold text-ink-secondary">
-                      Estimasi Biaya ({formatServings(detail.target_servings)})
+                      {t("recipes.detailEstimatedCost", {
+                        servings: formatServings(detail.target_servings, locale),
+                      })}
                     </p>
                     <span className="rounded-full border border-border-subtle bg-surface px-2.5 py-0.5 text-[10px] font-semibold text-ink-secondary">
                       {detail.sumber_harga}
@@ -476,19 +490,24 @@ export function RecipeDetailView() {
                     {budgetDiff !== null ? (
                       budgetDiff >= 0 ? (
                         <span className="inline-flex items-center rounded-full bg-status-down-bg px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-status-down-ink">
-                          Hemat {formatRupiah(budgetDiff)} dari budgetmu
+                          {t("recipes.detailBudgetSave", {
+                            amount: formatRupiah(budgetDiff),
+                          })}
                         </span>
                       ) : (
                         <span className="inline-flex items-center rounded-full bg-status-up-bg px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-status-up-ink">
-                          Lebih {formatRupiah(Math.abs(budgetDiff))} dari
-                          budgetmu
+                          {t("recipes.detailBudgetOver", {
+                            amount: formatRupiah(Math.abs(budgetDiff)),
+                          })}
                         </span>
                       )
                     ) : null}
 
                     <span className="text-[11px] text-ink-muted">
-                      {matchedPihpsCount}/{detail.ingredients.length} bahan
-                      terhitung harga PIHPS
+                      {t("recipes.detailMatchedSummary", {
+                        matched: matchedPihpsCount,
+                        total: detail.ingredients.length,
+                      })}
                     </span>
                   </div>
                 </div>
@@ -513,8 +532,15 @@ export function RecipeDetailView() {
                         />
                         <span>
                           {isFavorited
-                            ? `Tersimpan (${formatServings(savedServingsForThis)})`
-                            : `Simpan Resep (${formatServings(activeServings)})`}
+                            ? t("recipes.detailSavedWithServings", {
+                                servings: formatServings(
+                                  savedServingsForThis,
+                                  locale,
+                                ),
+                              })
+                            : t("recipes.detailSaveWithServings", {
+                                servings: formatServings(activeServings, locale),
+                              })}
                         </span>
                       </Button>
 
@@ -527,8 +553,9 @@ export function RecipeDetailView() {
                           onClick={() => void handleUpdateSavedServings()}
                           className="w-full rounded-xl border-brand-border bg-surface text-brand-primary hover:bg-brand-soft"
                         >
-                          Perbarui Porsi Tersimpan ke{" "}
-                          {formatServings(activeServings)}
+                          {t("recipes.detailUpdateSavedServings", {
+                            servings: formatServings(activeServings, locale),
+                          })}
                         </Button>
                       ) : null}
 
@@ -537,7 +564,7 @@ export function RecipeDetailView() {
                           href={ROUTES.savedRecipes}
                           className="inline-flex w-full items-center justify-center gap-1 pt-1 text-xs font-semibold text-brand-primary hover:underline"
                         >
-                          <span>Lihat semua resep tersimpan</span>
+                          <span>{t("recipes.detailViewSavedAll")}</span>
                           <ArrowRightIcon className="h-3.5 w-3.5" />
                         </Link>
                       ) : null}
@@ -548,7 +575,7 @@ export function RecipeDetailView() {
                       className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-border-subtle bg-surface px-4 text-xs font-semibold text-ink-primary transition-colors hover:border-brand-primary hover:bg-brand-soft hover:text-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
                     >
                       <BookmarkIcon className="h-4 w-4 text-brand-primary" />
-                      <span>Masuk untuk Simpan Resep</span>
+                      <span>{t("recipes.detailLoginToSave")}</span>
                     </Link>
                   )}
 
@@ -570,12 +597,15 @@ export function RecipeDetailView() {
                 <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle px-5 py-4 sm:px-6">
                   <div>
                     <h2 className="text-base font-extrabold tracking-tight text-ink-primary">
-                      Rincian Bahan ({detail.ingredients.length} item)
+                      {t("recipes.detailIngredientsHeading", {
+                        count: detail.ingredients.length,
+                      })}
                     </h2>
                     <p className="mt-0.5 text-xs text-ink-muted">
-                      Takaran otomatis disesuaikan untuk{" "}
-                      {formatServings(detail.target_servings)} • Wilayah{" "}
-                      {detail.region?.name ?? "Jawa Timur"}
+                      {t("recipes.detailIngredientsSub", {
+                        servings: formatServings(detail.target_servings, locale),
+                        region: detail.region?.name ?? "Jawa Timur",
+                      })}
                     </p>
                   </div>
                 </header>
@@ -606,17 +636,17 @@ export function RecipeDetailView() {
                             </span>
                             <span aria-hidden="true">•</span>
                             {item.match_status === "pantry_staple" ? (
-                              <span>Bumbu dapur</span>
+                              <span>{t("recipes.detailPantryStaple")}</span>
                             ) : priceDetailHref ? (
                               <Link
                                 href={priceDetailHref}
                                 className="inline-flex items-center gap-0.5 font-semibold text-brand-primary hover:underline"
                               >
-                                <span>Harga PIHPS</span>
+                                <span>{t("recipes.detailPihpsPrice")}</span>
                                 <ArrowRightIcon className="h-3 w-3" />
                               </Link>
                             ) : (
-                              <span>Di luar komoditas PIHPS</span>
+                              <span>{t("recipes.detailNonPihps")}</span>
                             )}
                           </div>
                         </div>
@@ -640,7 +670,7 @@ export function RecipeDetailView() {
 
                 <footer className="flex items-center justify-between border-t border-border-subtle bg-surface-muted/60 px-5 py-3.5 sm:px-6">
                   <span className="text-xs font-bold text-ink-secondary">
-                    Total Estimasi Bahan Terhitung
+                    {t("recipes.detailTotalEstimated")}
                   </span>
                   <span className="text-base font-extrabold tabular-nums text-ink-primary">
                     {formatRupiah(detail.estimated_cost)}
@@ -650,10 +680,10 @@ export function RecipeDetailView() {
 
               <section className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-[0_1px_4px_rgba(28,25,23,0.04)] sm:p-6 lg:col-span-5">
                 <h2 className="text-base font-extrabold tracking-tight text-ink-primary">
-                  Langkah Memasak
+                  {t("recipes.detailStepsHeading")}
                 </h2>
                 <p className="mt-0.5 text-xs text-ink-muted">
-                  Ikuti urutan berikut untuk memasak {detail.recipe.name}.
+                  {t("recipes.detailStepsSub", { name: detail.recipe.name })}
                 </p>
 
                 {steps.length > 0 ? (
@@ -669,7 +699,7 @@ export function RecipeDetailView() {
                   </ol>
                 ) : (
                   <p className="mt-4 rounded-xl bg-surface-muted/60 px-4 py-4 text-xs text-ink-muted">
-                    Langkah memasak untuk resep ini belum tersedia.
+                    {t("recipes.detailStepsEmpty")}
                   </p>
                 )}
               </section>

@@ -45,6 +45,7 @@ type PriceSync struct {
 	prices      *priceobservation.Service
 
 	cacheMu      sync.RWMutex
+	loadMu       sync.Mutex
 	latestCache  *cachedLatestSnapshot
 	regionCache  *cachedRegions
 	historyCache map[string]*cachedHistory
@@ -213,7 +214,7 @@ func (s *PriceSync) SyncProvinceSnapshot(ctx context.Context, province string) (
 		ing, err := s.ingredients.UpsertByExternalCode(ctx, ingredient.CreateInput{
 			Name:         k.Nama,
 			Category:     category,
-			BaseUnit:     k.Satuan,
+			BaseUnit:     NormalizeUnit(k.Satuan, ""),
 			ExternalCode: k.ID,
 		})
 		if err != nil {
@@ -276,7 +277,7 @@ func (s *PriceSync) SyncProvinceSnapshot(ctx context.Context, province string) (
 			if !ok {
 				ing, err = s.ingredients.UpsertByExternalCode(ctx, ingredient.CreateInput{
 					Name:         item.Komoditas.Nama,
-					BaseUnit:     item.Komoditas.Satuan,
+					BaseUnit:     NormalizeUnit(item.Komoditas.Satuan, ""),
 					ExternalCode: item.Komoditas.ID,
 				})
 				if err != nil {
@@ -285,8 +286,8 @@ func (s *PriceSync) SyncProvinceSnapshot(ctx context.Context, province string) (
 				ingByCode[item.Komoditas.ID] = ing
 			}
 
-			unit := strings.TrimSpace(item.Komoditas.Satuan)
-			if unit == "" {
+			unit := NormalizeUnit(item.Komoditas.Satuan, "")
+			if unit == "secukupnya" {
 				unit = "kg"
 			}
 
@@ -426,8 +427,8 @@ func (s *PriceSync) BackfillProvinceHistory(ctx context.Context, province string
 				continue
 			}
 
-			unit := strings.TrimSpace(item.Komoditas.Satuan)
-			if unit == "" {
+			unit := NormalizeUnit(item.Komoditas.Satuan, "")
+			if unit == "secukupnya" {
 				unit = "kg"
 			}
 
@@ -511,6 +512,18 @@ func (s *PriceSync) loadAllLatestSnapshot(ctx context.Context) (LatestPricesResp
 	cached := s.latestCache
 	s.cacheMu.RUnlock()
 
+	if cached != nil && now.Before(cached.expiresAt) {
+		return cached.response, nil
+	}
+
+	// Singleflight lock: cegah thundering herd ke Neon saat cache dingin
+	s.loadMu.Lock()
+	defer s.loadMu.Unlock()
+
+	now = time.Now()
+	s.cacheMu.RLock()
+	cached = s.latestCache
+	s.cacheMu.RUnlock()
 	if cached != nil && now.Before(cached.expiresAt) {
 		return cached.response, nil
 	}

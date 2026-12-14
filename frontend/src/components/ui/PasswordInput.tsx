@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type InputHTMLAttributes } from "react";
+import { useLocale } from "@/components/preferences";
 import { cn } from "@/lib/cn";
 import { EyeIcon, EyeOffIcon } from "./Icons";
 
@@ -17,6 +18,7 @@ export function PasswordInput({
   className,
   ...props
 }: PasswordInputProps) {
+  const { t } = useLocale();
   const [visible, setVisible] = useState(false);
 
   return (
@@ -40,7 +42,9 @@ export function PasswordInput({
       <button
         type="button"
         onClick={() => setVisible((prev) => !prev)}
-        aria-label={visible ? "Sembunyikan password" : "Tampilkan password"}
+        aria-label={
+          visible ? t("common.hidePasswordAria") : t("common.showPasswordAria")
+        }
         aria-pressed={visible}
         className={cn(
           "absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold transition-colors cursor-pointer",
@@ -52,7 +56,9 @@ export function PasswordInput({
       >
         {visible ? <EyeOffIcon className="h-3.5 w-3.5" /> : <EyeIcon className="h-3.5 w-3.5" />}
         {showTextLabel ? (
-          <span>{visible ? "Sembunyi" : "Tampilkan"}</span>
+          <span>
+            {visible ? t("common.hidePassword") : t("common.showPassword")}
+          </span>
         ) : null}
       </button>
     </div>
